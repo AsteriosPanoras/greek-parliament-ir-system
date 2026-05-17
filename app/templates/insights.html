@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ανάλυση & Insights - Αρχείο Πρακτικών Βουλής</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-light bg-white py-3 border-bottom sticky-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <i class="bi bi-bank me-2" style="font-size: 32px;"></i>
+                <span class="fw-bold">Αρχείο Βουλής</span>
+            </a>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Αρχική</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/analytics">Ανάλυση Τάσεων</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/insights">Advanced Insights</a>
+                    </li>
+                     <li class="nav-item">
+                        <a class="btn btn-primary ms-lg-2" href="/search">Αναζήτηση</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4 my-md-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-11 col-xl-10">
+
+                <div class="text-center mb-5">
+                    <h1 class="h2 fw-bold">Advanced Insights</h1>
+                    <p class="lead text-muted">Ομοιότητες Βουλευτών, Clustering Ομιλιών & Θεματικές Περιοχές (LSI)</p>
+                </div>
+
+                {% if error %}
+                <div class="alert alert-warning" role="alert">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    <strong>Σφάλμα:</strong> {{ error }}
+                    <br><small>Τα δεδομένα μπορεί να μην έχουν υπολογιστεί ακόμα. Τρέξτε τα scripts στο φάκελο scripts/analysis/</small>
+                </div>
+                {% endif %}
+
+                <!-- Tabs -->
+                <ul class="nav nav-tabs nav-fill mb-4" id="insightsTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="similarities-tab" data-bs-toggle="tab" data-bs-target="#similarities-pane" type="button" role="tab">
+                            <i class="bi bi-people me-2"></i>Ομοιότητες Βουλευτών
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="clustering-tab" data-bs-toggle="tab" data-bs-target="#clustering-pane" type="button" role="tab">
+                            <i class="bi bi-diagram-3 me-2"></i>Clustering Ομιλιών
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="lsi-tab" data-bs-toggle="tab" data-bs-target="#lsi-pane" type="button" role="tab">
+                            <i class="bi bi-tag me-2"></i>Θεματικές Περιοχές (LSI)
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="inconsistency-tab" data-bs-toggle="tab" data-bs-target="#inconsistency-pane" type="button" role="tab">
+                            <i class="bi bi-activity me-2"></i>Ασυνέπεια Βουλευτών
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="insightsTabContent">
+
+                    <!-- Similarities Tab -->
+                    <div class="tab-pane fade show active" id="similarities-pane" role="tabpanel">
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-graph-up me-2 text-primary"></i>Στατιστικά Ομοιοτήτων</h4>
+                                {% if similarity_stats %}
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ similarity_stats.total_pairs|default(0)|int|format_number }}</div>
+                                            <small class="text-muted">Συνολικά Ζεύγη</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ "%.3f"|format(similarity_stats.avg_score|default(0)) }}</div>
+                                            <small class="text-muted">Μέση Ομοιότητα</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ "%.3f"|format(similarity_stats.min_score|default(0)) }}</div>
+                                            <small class="text-muted">Min</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ "%.3f"|format(similarity_stats.max_score|default(0)) }}</div>
+                                            <small class="text-muted">Max</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-trophy me-2 text-primary"></i>Top-{{ k }} Πιο Όμοια Ζεύγη</h4>
+                                {% if similarities %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th width="5%">#</th>
+                                                <th width="40%">Βουλευτής 1</th>
+                                                <th width="40%">Βουλευτής 2</th>
+                                                <th width="15%" class="text-center">Ομοιότητα</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for sim in similarities %}
+                                            <tr>
+                                                <td>{{ sim.rank }}</td>
+                                                <td>{{ sim.member1_name }}</td>
+                                                <td>{{ sim.member2_name }}</td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-primary">{{ "%.4f"|format(sim.similarity_score) }}</span>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% else %}
+                                <p class="text-muted">Δεν βρέθηκαν δεδομένα ομοιοτήτων.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Clustering Tab -->
+                    <div class="tab-pane fade" id="clustering-pane" role="tabpanel">
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-graph-up me-2 text-primary"></i>Στατιστικά Clustering</h4>
+                                {% if cluster_stats %}
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ cluster_stats.total_speeches|default(0)|int|format_number }}</div>
+                                            <small class="text-muted">Ομιλίες</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ cluster_stats.total_clusters|default(0) }}</div>
+                                            <small class="text-muted">Clusters</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ cluster_stats.avg_size|default(0) }}</div>
+                                            <small class="text-muted">Μέσο Μέγεθος</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ cluster_stats.max_size|default(0) }}</div>
+                                            <small class="text-muted">Μέγιστο</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-collection me-2 text-primary"></i>Όλα τα Clusters ({{ clusters|length }})</h4>
+                                <div class="alert alert-info mb-4">
+                                    <h6 class="alert-heading"><i class="bi bi-lightbulb me-2"></i>Γιατί οι ομιλίες ομαδοποιούνται μαζί;</h6>
+                                    <p class="mb-2">
+                                        Τα clusters δημιουργούνται αυτόματα με βάση την ομοιότητα του περιεχομένου των ομιλιών.
+                                        Ομιλίες στο ίδιο cluster μοιράζονται παρόμοια θέματα και λέξεις-κλειδιά.
+                                    </p>
+                                    <p class="mb-0 small">
+                                        <strong>Μέση ομοιότητα:</strong> Όσο μικρότερη η τιμή, τόσο πιο όμοιες είναι οι ομιλίες μεταξύ τους.
+                                    </p>
+                                </div>
+                                {% if clusters %}
+                                {% for cluster in clusters %}
+                                <div class="card mb-3 border-start border-5 border-primary">
+                                    <div class="card-header bg-light">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div class="flex-grow-1">
+                                                <h5 class="mb-1">
+                                                    <i class="bi bi-folder2 me-2"></i>Cluster #{{ cluster.cluster_id }}
+                                                </h5>
+                                                <div class="mt-2">
+                                                    <span class="badge bg-secondary me-2">{{ cluster.size }} ομιλίες</span>
+                                                    <span class="badge bg-info">Μέση ομοιότητα: {{ "%.4f"|format(cluster.avg_distance) }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <strong><i class="bi bi-tags me-2"></i>Κοινά Θέματα/Keywords:</strong>
+                                            <div class="mt-2">
+                                                {% set keywords_list = cluster.top_keywords.split(', ') %}
+                                                {% for keyword in keywords_list[:10] %}
+                                                <span class="badge bg-primary me-1 mb-1">{{ keyword }}</span>
+                                                {% endfor %}
+                                                {% if keywords_list|length > 10 %}
+                                                <span class="text-muted small">και {{ keywords_list|length - 10 }} ακόμα...</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+
+                                        <!-- Button to show speeches -->
+                                        <button class="btn btn-outline-primary btn-sm toggle-speeches-btn" type="button" data-bs-toggle="collapse" data-bs-target="#cluster{{ cluster.cluster_id }}" aria-expanded="false" onclick="toggleButtonText(this)">
+                                            <i class="bi bi-eye me-1"></i>
+                                            <span class="btn-text">Δες τις 5 πιο αντιπροσωπευτικές ομιλίες</span>
+                                        </button>
+
+                                        <!-- Collapsible speeches section -->
+                                        <div class="collapse mt-3" id="cluster{{ cluster.cluster_id }}">
+                                            <hr>
+                                            <h6 class="mb-3"><i class="bi bi-chat-square-text me-2"></i>Αντιπροσωπευτικές Ομιλίες (5 από {{ cluster.size }}):</h6>
+                                            {% if cluster.sample_speeches %}
+                                            {% for speech in cluster.sample_speeches %}
+                                            <div class="card mb-2 bg-light">
+                                                <div class="card-body py-2">
+                                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                                        <div>
+                                                            <strong>{{ speech.member_name }}</strong>
+                                                            <span class="text-muted small">• {{ speech.party_name }}</span>
+                                                        </div>
+                                                        <span class="badge bg-secondary">{{ speech.sitting_date }}</span>
+                                                    </div>
+                                                    <p class="mb-1 small text-muted">
+                                                        {{ speech.speech_text[:300] }}{% if speech.speech_text|length > 300 %}...{% endif %}
+                                                    </p>
+                                                    <a href="/speech/{{ speech.speech_id }}" class="btn btn-sm btn-outline-primary">
+                                                        <i class="bi bi-eye me-1"></i>Προβολή Πλήρους Ομιλίας
+                                                    </a>
+                                                </div>
+                                            </div>
+                                            {% endfor %}
+                                            {% else %}
+                                            <p class="text-muted">Δεν βρέθηκαν ομιλίες για αυτό το cluster.</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                                {% else %}
+                                <p class="text-muted">Δεν βρέθηκαν δεδομένα clustering.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- LSI Topics Tab -->
+                    <div class="tab-pane fade" id="lsi-pane" role="tabpanel">
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-tags me-2 text-primary"></i>Top-{{ n_topics }} Θεματικές Περιοχές</h4>
+                                {% if lsi_topics %}
+                                {% for topic in lsi_topics %}
+                                <div class="card mb-3 border-start border-5 border-success">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Topic #{{ topic.topic_id }}</h5>
+                                        <p class="mb-2">
+                                            <span class="badge bg-success">Explained Variance: {{ "%.2f"|format(topic.explained_variance * 100) }}%</span>
+                                        </p>
+                                        <p class="mb-0"><strong>Keywords:</strong> {{ topic.top_keywords }}</p>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                                {% else %}
+                                <p class="text-muted">Δεν βρέθηκαν δεδομένα LSI topics.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Inconsistency Tab -->
+                    <div class="tab-pane fade" id="inconsistency-pane" role="tabpanel">
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-graph-up me-2 text-primary"></i>Στατιστικά Ασυνέπειας</h4>
+                                {% if inconsistency_stats %}
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ inconsistency_stats.total_politicians|default(0)|int|format_number }}</div>
+                                            <small class="text-muted">Βουλευτές</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ "%.3f"|format(inconsistency_stats.avg_score|default(0)) }}</div>
+                                            <small class="text-muted">Μέση Ασυνέπεια</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ "%.3f"|format(inconsistency_stats.min_score|default(0)) }}</div>
+                                            <small class="text-muted">Min</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ "%.3f"|format(inconsistency_stats.max_score|default(0)) }}</div>
+                                            <small class="text-muted">Max</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-award me-2 text-primary"></i>Top-{{ k_inconsistency }} Πιο Ασυνεπείς Βουλευτές</h4>
+
+                                <div class="alert alert-info mb-4">
+                                    <h6 class="alert-heading"><i class="bi bi-calculator me-2"></i>Πώς υπολογίζεται η Ασυνέπεια;</h6>
+                                    <p class="mb-2">
+                                        Η ασυνέπεια μετρά πόσο <strong>διαφορετικά θέματα</strong> συζητά ένας βουλευτής στις ομιλίες του.
+                                        Υψηλή ασυνέπεια σημαίνει ότι ο βουλευτής μιλά για πολλά και διαφορετικά θέματα.
+                                    </p>
+                                    <p class="mb-2 small">
+                                        <strong>Υπολογισμός:</strong> Βασίζεται σε 3 παράγοντες:
+                                    </p>
+                                    <ul class="small mb-2">
+                                        <li><strong>LSI Variance:</strong> Πόσο διαφέρουν τα θέματα (topics) των ομιλιών</li>
+                                        <li><strong>Cluster Diversity:</strong> Σε πόσα διαφορετικά clusters ανήκουν οι ομιλίες</li>
+                                        <li><strong>Keyword Variability:</strong> Πόσο διαφέρουν τα keywords μεταξύ των ομιλιών</li>
+                                    </ul>
+                                    <div class="bg-white p-2 rounded border">
+                                        <strong class="text-primary">Παράδειγμα:</strong>
+                                        <p class="mb-0 small mt-1">
+                                            Ένας βουλευτής με <span class="badge bg-danger">0.218</span> ασυνέπεια μπορεί να έχει ομιλίες για "οικονομία", "υγεία", και "παιδεία" (διαφορετικά θέματα),
+                                            ενώ ένας με <span class="badge bg-success">0.014</span> μιλά κυρίως για ένα θέμα (π.χ. μόνο "οικονομία").
+                                        </p>
+                                    </div>
+                                </div>
+                                {% if inconsistencies %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th width="35%">Βουλευτής</th>
+                                                <th width="15%" class="text-center">Ασυνέπεια</th>
+                                                <th width="12%" class="text-center">LSI Var.</th>
+                                                <th width="12%" class="text-center">Cluster Div.</th>
+                                                <th width="12%" class="text-center">Keyword Var.</th>
+                                                <th width="14%" class="text-center">Ομιλίες</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for inc in inconsistencies %}
+                                            <tr>
+                                                <td>
+                                                    <a href="/member-inconsistency/{{ inc.member_name }}" class="text-decoration-none">
+                                                        <i class="bi bi-person-circle me-1"></i>{{ inc.member_name }}
+                                                    </a>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-danger">{{ "%.4f"|format(inc.inconsistency_score) }}</span>
+                                                </td>
+                                                <td class="text-center">{{ "%.3f"|format(inc.lsi_variance) }}</td>
+                                                <td class="text-center">{{ "%.3f"|format(inc.cluster_diversity) }}</td>
+                                                <td class="text-center">{{ "%.3f"|format(inc.keyword_variability) }}</td>
+                                                <td class="text-center">
+                                                    <small class="text-muted">{{ inc.num_speeches|format_number }} ({{ inc.num_clusters }} clusters)</small>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% else %}
+                                <p class="text-muted">Δεν βρέθηκαν δεδομένα ασυνέπειας.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer-section py-4 mt-5">
+        <div class="container text-center">
+            <p class="text-muted mb-0">© 2024 Αρχείο Πρακτικών Βουλής - Information Retrieval Project</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Simple number formatting
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('[data-format="number"]').forEach(function(el) {
+                const num = parseInt(el.textContent);
+                el.textContent = num.toLocaleString('el-GR');
+            });
+
+            // Add event listeners for collapse toggle
+            document.querySelectorAll('[data-bs-toggle="collapse"]').forEach(function(btn) {
+                const targetId = btn.getAttribute('data-bs-target');
+                const target = document.querySelector(targetId);
+
+                if (target) {
+                    target.addEventListener('shown.bs.collapse', function() {
+                        const icon = btn.querySelector('i');
+                        const textSpan = btn.querySelector('.btn-text');
+                        if (icon) icon.className = 'bi bi-eye-slash me-1';
+                        if (textSpan) textSpan.textContent = 'Κρύψε τις ομιλίες';
+                    });
+
+                    target.addEventListener('hidden.bs.collapse', function() {
+                        const icon = btn.querySelector('i');
+                        const textSpan = btn.querySelector('.btn-text');
+                        if (icon) icon.className = 'bi bi-eye me-1';
+                        if (textSpan) textSpan.textContent = 'Δες τις 5 πιο αντιπροσωπευτικές ομιλίες';
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

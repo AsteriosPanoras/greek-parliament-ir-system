@@ -1,0 +1,1913 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ανάλυση Τάσεων - Αρχείο Πρακτικών Βουλής</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-light bg-white py-3 border-bottom sticky-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <i class="bi bi-bank me-2" style="font-size: 32px;"></i>
+                <span class="fw-bold">Αρχείο Βουλής</span>
+            </a>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Αρχική</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/analytics">Ανάλυση & Insights</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4 my-md-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-xl-9">
+                
+                <div class="text-center mb-5">
+                    <h1 class="h2 fw-bold">Ανάλυση Τάσεων & Insights</h1>
+                    <p class="lead text-muted">Ανακαλύψτε τάσεις, ομοιότητες, clustering και θεματικές περιοχές.</p>
+                </div>
+
+                <!-- Main Tabs -->
+                <ul class="nav nav-tabs nav-fill mb-4" id="mainTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link {% if not tab or tab == 'trends' %}active{% endif %}" id="trends-tab" data-bs-toggle="tab" data-bs-target="#trends-pane" type="button" role="tab">
+                            <i class="bi bi-graph-up me-2"></i>Ανάλυση Τάσεων
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link {% if tab == 'similarities' %}active{% endif %}" id="similarities-tab" data-bs-toggle="tab" data-bs-target="#similarities-pane" type="button" role="tab">
+                            <i class="bi bi-people me-2"></i>Ομοιότητες
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link {% if tab == 'clustering' %}active{% endif %}" id="clustering-tab" data-bs-toggle="tab" data-bs-target="#clustering-pane" type="button" role="tab">
+                            <i class="bi bi-diagram-3 me-2"></i>Clustering
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link {% if tab == 'lsi' %}active{% endif %}" id="lsi-tab" data-bs-toggle="tab" data-bs-target="#lsi-pane" type="button" role="tab">
+                            <i class="bi bi-tag me-2"></i>LSI Topics
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link {% if tab == 'party-sim' %}active{% endif %}" id="party-sim-tab" data-bs-toggle="tab" data-bs-target="#party-sim-pane" type="button" role="tab">
+                            <i class="bi bi-people me-2"></i>Ομοιότητα Κομμάτων
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link {% if tab == 'inconsistency' %}active{% endif %}" id="inconsistency-tab" data-bs-toggle="tab" data-bs-target="#inconsistency-pane" type="button" role="tab">
+                            <i class="bi bi-activity me-2"></i>Ασυνέπεια
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="mainTabContent">
+
+                    <!-- Trends Tab -->
+                    <div class="tab-pane fade {% if not tab or tab == 'trends' %}show active{% endif %}" id="trends-pane" role="tabpanel">
+
+                <!-- Form -->
+                <form action="/analytics" method="GET" class="mb-5" id="analyticsForm">
+                    <input type="hidden" name="analyze_type" id="analyze_type" value="">
+                    <div class="mb-3">
+                        <ul class="nav nav-tabs nav-fill" id="analyticsTab" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link {% if not results or results.analysis_type == 'Βουλευτή' %}active{% endif %}" id="member-tab" data-bs-toggle="tab" data-bs-target="#member-tab-pane" type="button" role="tab" aria-controls="member-tab-pane" aria-selected="{% if not results or results.analysis_type == 'Βουλευτή' %}true{% else %}false{% endif %}">Ανάλυση ανά Βουλευτή</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link {% if results and results.analysis_type == 'Κόμματος' %}active{% endif %}" id="party-tab" data-bs-toggle="tab" data-bs-target="#party-tab-pane" type="button" role="tab" aria-controls="party-tab-pane" aria-selected="{% if results and results.analysis_type == 'Κόμματος' %}true{% else %}false{% endif %}">Ανάλυση ανά Κόμμα</button>
+                            </li>
+                        </ul>
+                        <div class="tab-content card shadow-sm border-top-0" id="analyticsTabContent">
+                            <!-- Member Analysis Pane -->
+                            <div class="tab-pane fade {% if not results or results.analysis_type == 'Βουλευτή' %}show active{% endif %}" id="member-tab-pane" role="tabpanel" aria-labelledby="member-tab" tabindex="0">
+                                <div class="card-body p-4">
+                                    <div class="mb-3">
+                                        <label for="member_name" class="form-label">Επιλέξτε Βουλευτή:</label>
+                                        <select class="form-select" id="member_name" name="member_name">
+                                            <option></option> {# Empty option for placeholder #}
+                                            {% for member in members %}
+                                                <option value="{{ member }}" {% if results and results.analysis_type == 'Βουλευτή' and results.entity_name == member %}selected{% endif %}>{{ member }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <button type="button" onclick="submitAnalytics('member')" class="btn btn-primary mt-3"><i class="bi bi-bar-chart-line-fill me-2"></i>Ανάλυση Βουλευτή</button>
+                                </div>
+                            </div>
+                            <!-- Party Analysis Pane -->
+                            <div class="tab-pane fade {% if results and results.analysis_type == 'Κόμματος' %}show active{% endif %}" id="party-tab-pane" role="tabpanel" aria-labelledby="party-tab" tabindex="0">
+                                <div class="card-body p-4">
+                                    <div class="mb-3">
+                                        <label for="party_name" class="form-label">Επιλέξτε Κόμμα:</label>
+                                        <select class="form-select" id="party_name" name="party_name">
+                                            <option></option> {# Empty option for placeholder #}
+                                            {% for party in parties %}
+                                                <option value="{{ party }}" {% if results and results.analysis_type == 'Κόμματος' and results.entity_name == party %}selected{% endif %}>{{ party }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <button type="button" onclick="submitAnalytics('party')" class="btn btn-primary mt-3"><i class="bi bi-bar-chart-line-fill me-2"></i>Ανάλυση Κόμματος</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Common Fields -->
+                    <div class="card shadow-sm border-top-0 p-4 bg-light-subtle">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-6"><label for="year_from" class="form-label small">Από Έτος (προαιρετικό)</label><input type="number" id="year_from" name="year_from" class="form-control" placeholder="1989" min="1989" max="2020" value="{{ results.year_from if results else '' }}"></div>
+                            <div class="col-md-6"><label for="year_to" class="form-label small">Έως Έτος (προαιρετικό)</label><input type="number" id="year_to" name="year_to" class="form-control" placeholder="2020" min="1989" max="2020" value="{{ results.year_to if results else '' }}"></div>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Results -->
+                {% if results %}
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">Ανάλυση Τάσεων για {{ results.analysis_type }}: {{ results.entity_name }}</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <h6 class="card-subtitle mb-4 text-muted">
+                            Εξέλιξη λέξεων-κλειδιών ανά έτος
+                            <span class="fw-normal">({{ results.total_speeches }} ομιλίες{% if results.year_from or results.year_to %} στην περίοδο <strong>{{ results.year_from or 'αρχή' }} - {{ results.year_to or 'τέλος' }}</strong>{% endif %})</span>.
+                        </h6>
+
+                        <!-- Temporal Evolution Chart -->
+                        <div class="trend-year-section mb-5 border-bottom pb-4">
+                            <h4 class="mb-3 pb-2 text-primary"><i class="bi bi-graph-up-arrow me-2"></i>Χρονική Εξέλιξη Θεματικών Περιοχών</h4>
+                            <div class="alert alert-info alert-sm mb-3">
+                                <i class="bi bi-info-circle me-2"></i>
+                                <strong>Σημείωση:</strong> Το παρακάτω γράφημα δείχνει πως αλλάζουν οι θεματικές περιοχές (LSI components) των ομιλιών χρονικά. Κάθε γραμμή αντιστοιχεί σε μια διαφορετική θεματική διάσταση.
+                            </div>
+                            <div id="temporalEvolutionLoading" class="text-center py-4">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Φόρτωση...</span>
+                                </div>
+                                <p class="mt-2 text-muted">Υπολογισμός χρονικής εξέλιξης...</p>
+                            </div>
+                            <div class="mb-3">
+                                <canvas id="temporalEvolutionChart" style="max-height: 400px; display: none;"></canvas>
+                            </div>
+                            <div id="temporalEvolutionError" class="alert alert-warning" style="display: none;">
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                <span id="temporalEvolutionErrorText"></span>
+                            </div>
+                        </div>
+
+                        <!-- Overall Keywords (All Years Combined) -->
+                        {% if results.overall_keywords %}
+                        <div class="trend-year-section mb-5 border-bottom pb-4">
+                            <h4 class="mb-3 pb-2 text-primary"><i class="bi bi-stars me-2"></i>Συνολικά Keywords
+                                {% if results.year_from and results.year_to %}
+                                    ({{ results.year_from }}-{{ results.year_to }})
+                                {% elif results.year_from %}
+                                    (από {{ results.year_from }})
+                                {% elif results.year_to %}
+                                    (έως {{ results.year_to }})
+                                {% else %}
+                                    (Όλη η Περίοδος)
+                                {% endif %}
+                            </h4>
+                            <div class="alert alert-success alert-sm mb-3">
+                                <i class="bi bi-info-circle me-2"></i>
+                                <strong>Σημείωση:</strong> Πατώντας εδώ θα δείτε αποτελέσματα από
+                                {% if results.year_from and results.year_to %}
+                                    <strong>την περίοδο {{ results.year_from }}-{{ results.year_to }}</strong>
+                                {% elif results.year_from %}
+                                    <strong>το {{ results.year_from }} και μετά</strong>
+                                {% elif results.year_to %}
+                                    <strong>έως το {{ results.year_to }}</strong>
+                                {% else %}
+                                    <strong>ολόκληρη την καριέρα</strong>
+                                {% endif %}
+                                του/της {{ results.entity_name }}.
+                            </div>
+                            <p class="text-muted small mb-3">Κάντε κλικ σε μια λέξη για να δείτε τις ομιλίες που την περιέχουν</p>
+
+                            <!-- Search All Stems Button -->
+                            <div class="mb-3 d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-success" onclick="searchAllStems('overall', window.overallKeywordsData, '{{ results.entity_name }}', '{{ results.analysis_type }}', null, '{{ results.year_from or '' }}', '{{ results.year_to or '' }}')">
+                                    <i class="bi bi-palette-fill me-1"></i> Αναζήτηση Ομιλιών με Όλες τις Top-30 Λέξεις-Κλειδιά (με χρώματα)
+                                </button>
+                            </div>
+
+                            <!-- Toggle View Buttons -->
+                            <div class="mb-3">
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-sm btn-outline-primary active" onclick="showView('cloud', 'overall')">
+                                        <i class="bi bi-cloud"></i> Νέφος Λέξεων
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="showView('list', 'overall')">
+                                        <i class="bi bi-list-ol"></i> Λίστα
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Cloud View -->
+                            <div id="view-cloud-overall" class="keyword-view">
+                                <div class="d-flex justify-content-center align-items-center bg-light rounded p-4" style="min-height: 500px;">
+                                    <canvas id="wordCloudCanvas-overall" width="1000" height="500"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- List View -->
+                            <div id="view-list-overall" class="keyword-view" style="display: none;">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>#</th>
+                                                <th>Λέξη-Κλειδί</th>
+                                                <th>Συχνότητα</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="overall-keywords-tbody">
+                                            {% for stem, words, count in results.overall_keywords[:30] %}
+                                            <tr>
+                                                <td>{{ loop.index }}</td>
+                                                <td><strong>{{ stem }}</strong> <span class="text-muted">({{ words[:3]|join(', ') }}{% if words|length > 3 %}, ...{% endif %})</span></td>
+                                                <td><span class="badge bg-primary">{{ count }}</span></td>
+                                                <td>
+                                                    <a href="#"
+                                                       data-stem="{{ stem }}"
+                                                       data-rank="{{ loop.index0 }}"
+                                                       data-entity="{{ results.entity_name }}"
+                                                       data-analysis-type="{{ results.analysis_type }}"
+                                                       data-year-from="{{ results.year_from or '' }}"
+                                                       data-year-to="{{ results.year_to or '' }}"
+                                                       onclick="searchKeywordFromData(this, null, window.overallKeywordsData); return false;"
+                                                       class="btn btn-sm btn-outline-success"
+                                                       title="Αναζήτηση {% if results.year_from or results.year_to %}στην περίοδο {{ results.year_from or 'αρχή' }}-{{ results.year_to or 'τέλος' }}{% else %}σε όλη την καριέρα{% endif %}">
+                                                        <i class="bi bi-search"></i>
+                                                        <span class="badge bg-success">
+                                                            {% if results.year_from and results.year_to %}
+                                                                {{ results.year_from }}-{{ results.year_to }}
+                                                            {% elif results.year_from %}
+                                                                από {{ results.year_from }}
+                                                            {% elif results.year_to %}
+                                                                έως {{ results.year_to }}
+                                                            {% else %}
+                                                                Όλα τα έτη
+                                                            {% endif %}
+                                                        </span>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Yearly Keywords -->
+                        <h5 class="mt-4 mb-3 text-muted"><i class="bi bi-calendar-range me-2"></i>Χρονική Εξέλιξη ανά Έτος</h5>
+                        <div class="alert alert-info alert-sm mb-4">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Σημείωση:</strong> Πατώντας σε λέξη από κάποιο συγκεκριμένο έτος θα δείτε αποτελέσματα <strong>μόνο από εκείνο το έτος</strong>.
+                        </div>
+                        {% for year, keywords in results.trends.items() %}
+                        <div class="trend-year-section mb-5">
+                            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                                <h4 class="mb-0">Έτος {{ year }}</h4>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" class="btn btn-outline-secondary active" onclick="showView('cloud', '{{ year }}')">
+                                        <i class="bi bi-cloud"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="showView('list', '{{ year }}')">
+                                        <i class="bi bi-list-ol"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Search All Stems Button για το έτος -->
+                            <div class="mb-3 d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-success" onclick="searchAllStems('{{ year }}', window.yearlyKeywordsData{{ year }}, '{{ results.entity_name }}', '{{ results.analysis_type }}', '{{ year }}', null, null)">
+                                    <i class="bi bi-palette-fill me-1"></i> Αναζήτηση Ομιλιών του {{ year }} με Όλες τις Top-20 Λέξεις-Κλειδιά (με χρώματα)
+                                </button>
+                            </div>
+
+                            <!-- Cloud View -->
+                            <div id="view-cloud-{{ year }}" class="keyword-view">
+                                <div class="d-flex justify-content-center align-items-center bg-light rounded p-3" style="min-height: 400px;">
+                                    <canvas id="wordCloudCanvas-{{ year }}" width="900" height="400"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- List View -->
+                            <div id="view-list-{{ year }}" class="keyword-view" style="display: none;">
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>#</th>
+                                                <th>Λέξη-Κλειδί</th>
+                                                <th>Συχνότητα</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="year-{{ year }}-keywords-tbody">
+                                            {% for stem, words, count in keywords %}
+                                            <tr>
+                                                <td>{{ loop.index }}</td>
+                                                <td><strong>{{ stem }}</strong> <span class="text-muted">({{ words[:3]|join(', ') }}{% if words|length > 3 %}, ...{% endif %})</span></td>
+                                                <td><span class="badge bg-secondary">{{ count }}</span></td>
+                                                <td>
+                                                    <a href="#"
+                                                       data-stem="{{ stem }}"
+                                                       data-rank="{{ loop.index0 }}"
+                                                       data-entity="{{ results.entity_name }}"
+                                                       data-analysis-type="{{ results.analysis_type }}"
+                                                       data-year="{{ year }}"
+                                                       onclick="searchKeywordFromData(this, '{{ year }}', window.yearlyKeywordsData{{ year }}); return false;"
+                                                       class="btn btn-sm btn-outline-info"
+                                                       title="Αναζήτηση μόνο για το {{ year }}">
+                                                        <i class="bi bi-search"></i> <span class="badge bg-info text-dark">{{ year }}</span>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-warning text-center">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>Δεν βρέθηκαν ομιλίες με τις επιλογές σας για να γίνει ανάλυση τάσεων.
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                    </div>
+                    <!-- End Trends Tab -->
+
+                    <!-- Similarities Tab -->
+                    <div class="tab-pane fade {% if tab == 'similarities' %}show active{% endif %}" id="similarities-pane" role="tabpanel">
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-graph-up me-2 text-primary"></i>Στατιστικά Ομοιοτήτων</h4>
+                                {% if similarity_stats %}
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ similarity_stats.total_pairs|default(0)|int }}</div>
+                                            <small class="text-muted">Συνολικά Ζεύγη</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ "%.3f"|format(similarity_stats.avg_score|default(0)) }}</div>
+                                            <small class="text-muted">Μέση Ομοιότητα</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ "%.3f"|format(similarity_stats.min_score|default(0)) }}</div>
+                                            <small class="text-muted">Min</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ "%.3f"|format(similarity_stats.max_score|default(0)) }}</div>
+                                            <small class="text-muted">Max</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-trophy me-2 text-primary"></i>Top-10 Πιο Όμοια Ζεύγη</h4>
+                                {% if similarities %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th width="5%">#</th>
+                                                <th width="40%">Βουλευτής 1</th>
+                                                <th width="40%">Βουλευτής 2</th>
+                                                <th width="15%" class="text-center">Ομοιότητα</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for sim in similarities %}
+                                            <tr>
+                                                <td>{{ sim.rank }}</td>
+                                                <td>{{ sim.member1_name }}</td>
+                                                <td>{{ sim.member2_name }}</td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-primary">{{ "%.4f"|format(sim.similarity_score) }}</span>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% else %}
+                                <p class="text-muted">Δεν βρέθηκαν δεδομένα ομοιοτήτων.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <!-- End Similarities Tab -->
+
+                    <!-- Clustering Tab -->
+                    <div class="tab-pane fade {% if tab == 'clustering' %}show active{% endif %}" id="clustering-pane" role="tabpanel">
+                        <!-- Clusters 2D PCA Visualization -->
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-diagram-3 me-2 text-primary"></i>Clusters 2D Visualization (PCA)</h4>
+                                <div class="alert alert-info mb-3">
+                                    <small>
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Κάθε σημείο = ένα cluster. Κοντινά clusters έχουν παρόμοιες ομιλίες.
+                                        Το μέγεθος αντιστοιχεί στο cluster size. Hover για keywords.
+                                    </small>
+                                </div>
+                                <div style="position: relative; height: 600px;">
+                                    <canvas id="clustersScatterPlot"></canvas>
+                                </div>
+                                <div id="clustersScatterLoading" class="text-center py-4">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                    <p class="mt-2 text-muted">Φόρτωση clusters PCA data...</p>
+                                </div>
+                                <div id="clustersScatterError" class="alert alert-warning" style="display: none;">
+                                    <i class="bi bi-exclamation-triangle me-2"></i>
+                                    Δεν υπάρχουν PCA data. Τρέξτε: <code>python scripts/analysis/compute_cluster_pca.py</code>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-graph-up me-2 text-primary"></i>Στατιστικά Clustering</h4>
+                                {% if cluster_stats %}
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ cluster_stats.total_speeches|default(0)|int }}</div>
+                                            <small class="text-muted">Ομιλίες</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ cluster_stats.total_clusters|default(0) }}</div>
+                                            <small class="text-muted">Clusters</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ cluster_stats.avg_size|default(0) }}</div>
+                                            <small class="text-muted">Μέσο Μέγεθος</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ cluster_stats.max_size|default(0) }}</div>
+                                            <small class="text-muted">Μέγιστο</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-collection me-2 text-primary"></i>Όλα τα Clusters ({{ clusters|length }})</h4>
+                                <div class="alert alert-info mb-4">
+                                    <h6 class="alert-heading"><i class="bi bi-lightbulb me-2"></i>Γιατί οι ομιλίες ομαδοποιούνται μαζί;</h6>
+                                    <p class="mb-2">
+                                        Τα clusters δημιουργούνται αυτόματα με βάση την ομοιότητα του περιεχομένου των ομιλιών.
+                                        Ομιλίες στο ίδιο cluster μοιράζονται παρόμοια θέματα και λέξεις-κλειδιά.
+                                    </p>
+                                    <p class="mb-0 small">
+                                        <strong>Μέση ομοιότητα:</strong> Όσο μικρότερη η τιμή, τόσο πιο όμοιες είναι οι ομιλίες μεταξύ τους.
+                                    </p>
+                                </div>
+                                {% if clusters %}
+                                {% for cluster in clusters %}
+                                <div class="card mb-3 border-start border-5 border-primary">
+                                    <div class="card-header bg-light">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div class="flex-grow-1">
+                                                <h5 class="mb-1">
+                                                    <i class="bi bi-folder2 me-2"></i>Cluster #{{ cluster.cluster_id }}
+                                                </h5>
+                                                <div class="mt-2">
+                                                    <span class="badge bg-secondary me-2">{{ cluster.size }} ομιλίες</span>
+                                                    <span class="badge bg-info">Μέση ομοιότητα: {{ "%.4f"|format(cluster.avg_distance) }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <strong><i class="bi bi-tags me-2"></i>Κοινά Θέματα/Keywords:</strong>
+                                            <div class="mt-2">
+                                                {% set keywords_list = cluster.top_keywords.split(', ') %}
+                                                {% for keyword in keywords_list[:10] %}
+                                                <span class="badge bg-primary me-1 mb-1">{{ keyword }}</span>
+                                                {% endfor %}
+                                                {% if keywords_list|length > 10 %}
+                                                <span class="text-muted small">και {{ keywords_list|length - 10 }} ακόμα...</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+
+                                        <!-- Button to show speeches -->
+                                        <button class="btn btn-outline-primary btn-sm toggle-speeches-btn" type="button" data-bs-toggle="collapse" data-bs-target="#cluster{{ cluster.cluster_id }}" aria-expanded="false">
+                                            <i class="bi bi-eye me-1"></i>
+                                            <span class="btn-text">Δες τις 5 πιο αντιπροσωπευτικές ομιλίες</span>
+                                        </button>
+
+                                        <!-- Collapsible speeches section -->
+                                        <div class="collapse mt-3" id="cluster{{ cluster.cluster_id }}">
+                                            <hr>
+                                            <h6 class="mb-3"><i class="bi bi-chat-square-text me-2"></i>Αντιπροσωπευτικές Ομιλίες (5 από {{ cluster.size }}):</h6>
+                                            {% if cluster.sample_speeches %}
+                                            {% for speech in cluster.sample_speeches %}
+                                            <div class="card mb-2 bg-light">
+                                                <div class="card-body py-2">
+                                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                                        <div>
+                                                            <strong>{{ speech.member_name }}</strong>
+                                                            <span class="text-muted small">• {{ speech.party_name }}</span>
+                                                        </div>
+                                                        <span class="badge bg-secondary">{{ speech.sitting_date }}</span>
+                                                    </div>
+                                                    <p class="mb-1 small text-muted">
+                                                        {{ speech.speech_text[:300] }}{% if speech.speech_text|length > 300 %}...{% endif %}
+                                                    </p>
+                                                    <a href="/speech/{{ speech.speech_id }}" class="btn btn-sm btn-outline-primary">
+                                                        <i class="bi bi-eye me-1"></i>Προβολή Πλήρους Ομιλίας
+                                                    </a>
+                                                </div>
+                                            </div>
+                                            {% endfor %}
+                                            {% else %}
+                                            <p class="text-muted">Δεν βρέθηκαν ομιλίες για αυτό το cluster.</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                                {% else %}
+                                <p class="text-muted">Δεν βρέθηκαν δεδομένα clustering.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <!-- End Clustering Tab -->
+
+                    <!-- LSI Topics Tab -->
+                    <div class="tab-pane fade {% if tab == 'lsi' %}show active{% endif %}" id="lsi-pane" role="tabpanel">
+                        <!-- LSI Topics 2D PCA Visualization -->
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-diagram-3 me-2 text-primary"></i>LSI Topics 2D Visualization (PCA)</h4>
+                                <div class="alert alert-info mb-3">
+                                    <small>
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Κάθε σημείο = ένα LSI topic. Τα κοντινά topics είναι σημασιολογικά παρόμοια.
+                                        Το μέγεθος του σημείου αντιστοιχεί στο explained variance.
+                                        Hover για να δεις keywords.
+                                    </small>
+                                </div>
+                                <div style="position: relative; height: 500px;">
+                                    <canvas id="lsiTopicsScatterPlot"></canvas>
+                                </div>
+                                <div id="lsiTopicsScatterLoading" class="text-center py-4">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                    <p class="mt-2 text-muted">Φόρτωση PCA visualization...</p>
+                                </div>
+                                <div id="lsiTopicsScatterError" class="alert alert-warning" style="display: none;">
+                                    <i class="bi bi-exclamation-triangle me-2"></i>
+                                    Δεν υπάρχουν διαθέσιμα PCA data. Τρέξτε πρώτα: <code>python scripts/analysis/compute_lsi_pca.py</code>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-tags me-2 text-primary"></i>Όλες οι Θεματικές Περιοχές (LSI Topics)</h4>
+                                {% if lsi_topics %}
+                                {% for topic in lsi_topics %}
+                                <div class="card mb-3 border-start border-5 border-success">
+                                    <div class="card-body">
+                                        <h5 class="card-title">
+                                            <span class="badge bg-primary me-2">#{{ topic.topic_id }}</span>
+                                            {{ topic.topic_name if topic.topic_name else 'Topic ' ~ topic.topic_id }}
+                                        </h5>
+                                        <p class="mb-2">
+                                            <span class="badge bg-success">Explained Variance: {{ "%.2f"|format(topic.explained_variance * 100) }}%</span>
+                                        </p>
+                                        <p class="mb-0"><strong>Keywords:</strong> {{ topic.top_keywords }}</p>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                                {% else %}
+                                <p class="text-muted">Δεν βρέθηκαν δεδομένα LSI topics.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <!-- End LSI Topics Tab -->
+
+                    <!-- Party Similarity Tab -->
+                    <div class="tab-pane fade {% if tab == 'party-sim' %}show active{% endif %}" id="party-sim-pane" role="tabpanel">
+                        <!-- Party Similarity 2D Scatter Plot -->
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-people me-2 text-primary"></i>Ομοιότητα Κομμάτων - 2D Visualization</h4>
+                                <div class="alert alert-info mb-3">
+                                    <small>
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Κάθε σημείο = ένα κόμμα. Κοντινά κόμματα έχουν παρόμοιες ομιλίες.
+                                        Το μέγεθος του σημείου αντιστοιχεί στον αριθμό ομιλιών.
+                                        Hover για details. Click για top similarities.
+                                    </small>
+                                </div>
+                                <div style="position: relative; height: 600px;">
+                                    <canvas id="partyScatterPlot"></canvas>
+                                </div>
+                                <div id="partyScatterLoading" class="text-center py-4">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                    <p class="mt-2 text-muted">Φόρτωση party similarity data...</p>
+                                </div>
+                                <div id="partyScatterError" class="alert alert-warning" style="display: none;">
+                                    <i class="bi bi-exclamation-triangle me-2"></i>
+                                    Δεν υπάρχουν διαθέσιμα party similarity data. Τρέξτε πρώτα: <code>python scripts/analysis/compute_party_similarity.py</code>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Top Similar Parties Table -->
+                        <div class="card shadow-sm" id="topSimilarPartiesCard" style="display: none;">
+                            <div class="card-body">
+                                <h5 class="mb-3"><i class="bi bi-list-ol me-2"></i>Top-10 Πιο Όμοια Ζεύγη Κομμάτων</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-hover" id="topSimilarPartiesTable">
+                                        <thead>
+                                            <tr>
+                                                <th width="5%">#</th>
+                                                <th width="40%">Κόμμα 1</th>
+                                                <th width="40%">Κόμμα 2</th>
+                                                <th width="15%" class="text-center">Similarity</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="topSimilarPartiesBody">
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- End Party Similarity Tab -->
+
+                    <!-- Inconsistency Tab -->
+                    <div class="tab-pane fade {% if tab == 'inconsistency' %}show active{% endif %}" id="inconsistency-pane" role="tabpanel">
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-graph-up me-2 text-primary"></i>Στατιστικά Ασυνέπειας</h4>
+                                {% if inconsistency_stats %}
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ inconsistency_stats.total_politicians|default(0)|int }}</div>
+                                            <small class="text-muted">Βουλευτές</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ "%.3f"|format(inconsistency_stats.avg_score|default(0)) }}</div>
+                                            <small class="text-muted">Μέση Ασυνέπεια</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ "%.3f"|format(inconsistency_stats.min_score|default(0)) }}</div>
+                                            <small class="text-muted">Min</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="text-center p-3 bg-light rounded">
+                                            <div class="h5 mb-1">{{ "%.3f"|format(inconsistency_stats.max_score|default(0)) }}</div>
+                                            <small class="text-muted">Max</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <h4 class="mb-3"><i class="bi bi-award me-2 text-primary"></i>Top-10 Πιο Ασυνεπείς Βουλευτές</h4>
+
+                                <div class="alert alert-info mb-4">
+                                    <h6 class="alert-heading"><i class="bi bi-calculator me-2"></i>Πώς υπολογίζεται η Ασυνέπεια;</h6>
+                                    <p class="mb-2">
+                                        Η ασυνέπεια μετρά πόσο <strong>χρονικά ασταθής</strong> είναι ένας βουλευτής στα θέματα που συζητά.
+                                        Υψηλή ασυνέπεια σημαίνει ότι ο βουλευτής <strong>αλλάζει συχνά θέμα</strong> σε διαδοχικές ομιλίες.
+                                    </p>
+                                    <p class="mb-2 small">
+                                        <strong>Υπολογισμός:</strong> Βασίζεται σε <strong>3 κανονικοποιημένους παράγοντες</strong> (0-1 scale) με <strong>χρονική συνέχεια</strong>:
+                                    </p>
+                                    <ul class="small mb-2">
+                                        <li><strong>LSI Variance (40%):</strong> Σημασιολογική διασπορά των θεμάτων (semantic inconsistency)</li>
+                                        <li><strong>Temporal Cluster Diversity (35%):</strong> Πόσο συχνά αλλάζει cluster σε <em>διαδοχικές</em> ομιλίες</li>
+                                        <li><strong>Temporal Keyword Variability (25%):</strong> Πόσο διαφέρουν τα keywords σε <em>διαδοχικές</em> ομιλίες</li>
+                                    </ul>
+                                    <p class="mb-2 small">
+                                        <strong>Reliability Weight:</strong> Το τελικό score πολλαπλασιάζεται με βάρος αξιοπιστίας (sigmoid) που τιμωρεί βουλευτές με &lt;50 ομιλίες.
+                                    </p>
+                                    <div class="bg-white p-2 rounded border">
+                                        <strong class="text-primary">Παράδειγμα:</strong>
+                                        <p class="mb-0 small mt-1">
+                                            Ένας βουλευτής με <span class="badge bg-danger">0.218</span> ασυνέπεια αλλάζει συχνά θέμα (π.χ. "οικονομία" → "υγεία" → "παιδεία"),
+                                            ενώ ένας με <span class="badge bg-success">0.014</span> παραμένει σταθερός σε ένα θέμα για μεγάλο χρονικό διάστημα.
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <!-- Top 10 Ασυνεπείς (Αριστερά) -->
+                                    <div class="col-lg-6 mb-4">
+                                        <h5 class="text-danger mb-3"><i class="bi bi-shuffle me-2"></i>Top 10 Πιο Ασυνεπείς (Πολυθεματικοί)</h5>
+                                        {% if inconsistencies %}
+                                        <div class="table-responsive">
+                                            <table class="table table-hover table-sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Βουλευτής</th>
+                                                        <th class="text-center">Score</th>
+                                                        <th class="text-center">Ομιλίες</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for inc in inconsistencies %}
+                                                    <tr>
+                                                        <td>
+                                                            <a href="/member-inconsistency/{{ inc.member_name }}" class="text-decoration-none">
+                                                                <i class="bi bi-person-circle me-1"></i>{{ inc.member_name[:25] }}{% if inc.member_name|length > 25 %}...{% endif %}
+                                                            </a>
+                                                        </td>
+                                                        <td class="text-center">
+                                                            <span class="badge bg-danger">{{ "%.4f"|format(inc.inconsistency_score) }}</span>
+                                                        </td>
+                                                        <td class="text-center">
+                                                            <small class="text-muted">{{ inc.num_speeches }}</small>
+                                                        </td>
+                                                    </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        {% else %}
+                                        <p class="text-muted">Δεν βρέθηκαν δεδομένα.</p>
+                                        {% endif %}
+                                    </div>
+
+                                    <!-- Top 10 Συνεπείς (Δεξιά) -->
+                                    <div class="col-lg-6 mb-4">
+                                        <h5 class="text-success mb-3"><i class="bi bi-bullseye me-2"></i>Top 10 Πιο Συνεπείς (Εξειδικευμένοι)</h5>
+                                        {% if consistencies %}
+                                        <div class="table-responsive">
+                                            <table class="table table-hover table-sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Βουλευτής</th>
+                                                        <th class="text-center">Score</th>
+                                                        <th class="text-center">Ομιλίες</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for con in consistencies %}
+                                                    <tr>
+                                                        <td>
+                                                            <a href="/member-inconsistency/{{ con.member_name }}" class="text-decoration-none">
+                                                                <i class="bi bi-person-circle me-1"></i>{{ con.member_name[:25] }}{% if con.member_name|length > 25 %}...{% endif %}
+                                                            </a>
+                                                        </td>
+                                                        <td class="text-center">
+                                                            <span class="badge bg-success">{{ "%.4f"|format(con.inconsistency_score) }}</span>
+                                                        </td>
+                                                        <td class="text-center">
+                                                            <small class="text-muted">{{ con.num_speeches }}</small>
+                                                        </td>
+                                                    </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        {% else %}
+                                        <p class="text-muted">Δεν βρέθηκαν δεδομένα.</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <p class="small text-muted mt-2 mb-0">
+                                    <strong>Επεξήγηση:</strong> Υψηλό score = ο βουλευτής αλλάζει συχνά θέματα. Χαμηλό score = σταθερή θεματολογία.
+                                    <br>Κλικ στο όνομα για αναλυτικά στοιχεία (LSI variance, temporal changes, keywords timeline).
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- End Inconsistency Tab -->
+
+                </div>
+                <!-- End Main Tab Content -->
+
+            </div>
+        </div>
+    </div>
+
+    <footer class="container text-center py-4 mt-5 border-top">
+        <small class="text-muted">&copy; 2025 - Αρχείο Πρακτικών Βουλής των Ελλήνων. (Αυτό είναι ένα παράδειγμα)</small>
+    </footer>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/wordcloud2.js/1.2.2/wordcloud2.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            $('#member_name').select2({
+                theme: "bootstrap-5",
+                placeholder: "Πληκτρολογήστε ή επιλέξτε όνομα...",
+                allowClear: true
+            });
+            $('#party_name').select2({
+                theme: "bootstrap-5",
+                placeholder: "Πληκτρολογήστε ή επιλέξτε κόμμα...",
+                allowClear: true
+            });
+        });
+
+        // --- Form Submission Function ---
+        function submitAnalytics(type) {
+            document.getElementById('analyze_type').value = type;
+            document.getElementById('analyticsForm').submit();
+        }
+
+        // --- Search All Stems Function ---
+        // Κάνει αναζήτηση για ΟΛΕΣ τις ομιλίες που περιέχουν ΟΠΟΙΟΔΗΠΟΤΕ από τα top keywords
+        function searchAllStems(sectionIdentifier, keywordsData, entityName, analysisType, year, yearFrom, yearTo) {
+            console.log('=== searchAllStems called ===');
+            console.log('Section:', sectionIdentifier);
+            console.log('Keywords data length:', keywordsData ? keywordsData.length : 'null');
+            console.log('Entity:', entityName, 'Type:', analysisType, 'Year:', year);
+            console.log('Year range:', yearFrom, '-', yearTo);
+
+            if (!keywordsData || keywordsData.length === 0) {
+                alert('Δεν υπάρχουν keywords για αναζήτηση');
+                return;
+            }
+
+            // Παίρνουμε ΟΛΑ τα stems που υπάρχουν (overall: 30, yearly: 20)
+            const stems = keywordsData.map(item => item[0]); // item[0] = stem
+
+            // Δημιουργούμε query με όλα τα stems (χωρισμένα με space για OR search)
+            const query = stems.join(' ');
+
+            console.log('Searching with', stems.length, 'stems');
+
+            // Build URL
+            let url = '/search?q=' + encodeURIComponent(query);
+
+            // Προσθέτουμε το ranked stems string για colorful highlighting
+            const rankedStemsString = buildRankedStemsString(keywordsData);
+            url += '&keyword_stems_ranked=' + encodeURIComponent(rankedStemsString);
+
+            // Add speaker or party filter
+            if (analysisType === 'Βουλευτή') {
+                url += '&speaker=' + encodeURIComponent(entityName);
+            } else if (analysisType === 'Κόμματος') {
+                url += '&party=' + encodeURIComponent(entityName);
+            }
+
+            // Add year filter - προτεραιότητα στο specific year, μετά στο range
+            if (year !== null && year !== undefined && year !== 'null' && year !== '') {
+                // Specific year (από yearly section)
+                url += '&year_from=' + year + '&year_to=' + year;
+            } else if (yearFrom || yearTo) {
+                // Year range (από overall section με φίλτρα)
+                if (yearFrom && yearFrom !== '') {
+                    url += '&year_from=' + yearFrom;
+                }
+                if (yearTo && yearTo !== '') {
+                    url += '&year_to=' + yearTo;
+                }
+            }
+
+            console.log('Searching for all stems. Query:', query.substring(0, 100) + '...');
+            console.log('Final URL:', url);
+            window.location.href = url;
+        }
+
+        // --- View Toggle Function ---
+        function showView(viewType, identifier) {
+            const cloudView = document.getElementById('view-cloud-' + identifier);
+            const listView = document.getElementById('view-list-' + identifier);
+
+            if (!cloudView || !listView) {
+                console.error('Views not found for identifier:', identifier);
+                return;
+            }
+
+            if (viewType === 'cloud') {
+                cloudView.style.display = 'block';
+                listView.style.display = 'none';
+            } else {
+                cloudView.style.display = 'none';
+                listView.style.display = 'block';
+            }
+
+            // Update button states
+            const buttonContainer = cloudView.closest('.trend-year-section') || cloudView.closest('.border-bottom');
+            if (buttonContainer) {
+                const buttons = buttonContainer.querySelectorAll('.btn-group button');
+                buttons.forEach(btn => {
+                    const isCloudBtn = btn.innerHTML.includes('bi-cloud');
+                    const isListBtn = btn.innerHTML.includes('bi-list-ol');
+
+                    if ((viewType === 'cloud' && isCloudBtn) || (viewType === 'list' && isListBtn)) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+            }
+        }
+
+        // --- Helper: Build ranked stems string from keywords data ---
+        function buildRankedStemsString(keywordsData, maxStems = 30) {
+            // keywordsData format: [[stem, [words], count], ...]
+            const rankedPairs = [];
+            for (let i = 0; i < Math.min(keywordsData.length, maxStems); i++) {
+                const stem = keywordsData[i][0];
+                rankedPairs.push(stem + ':' + i);
+            }
+            return rankedPairs.join(',');
+        }
+
+        // --- Build ranked words string for a SINGLE stem (top-3 words of that stem) ---
+        function buildRankedWordsForStem(keywordsData, targetStem) {
+            // Find the stem in keywordsData: format [[stem, [words], count], ...]
+            for (let i = 0; i < keywordsData.length; i++) {
+                const [stem, words, count] = keywordsData[i];
+                if (stem === targetStem) {
+                    // Found the stem! Now rank its words
+                    // words is already sorted by frequency (most common first)
+                    // Return format: "word1:0,word2:1,word3:2,word4:3,..."
+                    const rankedPairs = [];
+                    for (let j = 0; j < Math.min(words.length, 30); j++) {
+                        rankedPairs.push(words[j] + ':' + j);
+                    }
+                    return rankedPairs.join(',');
+                }
+            }
+            return null; // Stem not found
+        }
+
+        // --- Smart Keyword Search Function (από data attributes) ---
+        function searchKeywordFromData(element, year, keywordsDataForThisSection) {
+            const stem = element.dataset.stem;
+            const stemRank = element.dataset.rank || '0';  // Το ranking του stem
+            const entityName = element.dataset.entity;
+            const analysisType = element.dataset.analysisType;
+            const yearFrom = element.dataset.yearFrom || '';  // Όρια από το overall section
+            const yearTo = element.dataset.yearTo || '';
+
+            console.log('=== searchKeywordFromData called ===');
+            console.log('Year parameter:', year, 'Type:', typeof year);
+            console.log('Year range:', yearFrom, '-', yearTo);
+            console.log('Other params:', {stem, stemRank, entityName, analysisType});
+
+            // Βρίσκουμε την ΠΡΩΤΗ ΛΕΞΗ του stem (με τόνους) για σωστό stemming
+            let searchQuery = stem;  // fallback
+            if (keywordsDataForThisSection && keywordsDataForThisSection.length > 0) {
+                for (let i = 0; i < keywordsDataForThisSection.length; i++) {
+                    const [s, words, count] = keywordsDataForThisSection[i];
+                    if (s === stem && words && words.length > 0) {
+                        searchQuery = words[0];  // Πρώτη λέξη (πιο συχνή, με τόνους)
+                        console.log('Using first word instead of stem:', stem, '→', searchQuery);
+                        break;
+                    }
+                }
+            }
+
+            // Build search URL - χρησιμοποιούμε την πρώτη λέξη για σωστό stemming
+            let url = '/search?q=' + encodeURIComponent(searchQuery);
+
+            // ΠΑΝΤΑ: Δείχνει τις top-3 λέξεις ΑΠΟ ΑΥΤΟ το stem
+            if (keywordsDataForThisSection && keywordsDataForThisSection.length > 0) {
+                const rankedWordsString = buildRankedWordsForStem(keywordsDataForThisSection, stem);
+                if (rankedWordsString) {
+                    url += '&keyword_words_ranked=' + encodeURIComponent(rankedWordsString);
+                    console.log('Using ranked words for stem:', stem, '→', rankedWordsString.substring(0, 100) + '...');
+                }
+            }
+
+            // Add speaker or party filter based on analysis type
+            if (analysisType === 'Βουλευτή') {
+                url += '&speaker=' + encodeURIComponent(entityName);
+            } else if (analysisType === 'Κόμματος') {
+                url += '&party=' + encodeURIComponent(entityName);
+            }
+
+            // ΚΡΙΣΙΜΟ: Προσθέτουμε year filter - προτεραιότητα στο specific year, μετά στο range
+            if (year !== null && year !== undefined && year !== 'null' && year !== '') {
+                // Specific year (από yearly section)
+                console.log('Adding year filter:', year);
+                url += '&year_from=' + year + '&year_to=' + year;
+            } else if (yearFrom || yearTo) {
+                // Year range (από overall section με φίλτρα)
+                if (yearFrom && yearFrom !== '') {
+                    console.log('Adding year_from filter:', yearFrom);
+                    url += '&year_from=' + yearFrom;
+                }
+                if (yearTo && yearTo !== '') {
+                    console.log('Adding year_to filter:', yearTo);
+                    url += '&year_to=' + yearTo;
+                }
+            } else {
+                console.log('No year filter - this is an OVERALL keyword (all years)');
+            }
+
+            console.log('Final URL:', url);
+            window.location.href = url;
+        }
+
+        // --- Function for word cloud (with ranked stems) ---
+        function searchKeyword(stem, entityName, year, analysisType, allWords, stemRank) {
+            console.log('=== searchKeyword (word cloud) called ===');
+            console.log('Year parameter:', year, 'Type:', typeof year);
+            console.log('Other params:', {stem, entityName, analysisType, stemRank});
+
+            // Χρησιμοποιούμε την ΠΡΩΤΗ ΛΕΞΗ (με τόνους) για σωστό stemming
+            let searchQuery = stem;  // fallback
+            if (allWords && allWords.length > 0) {
+                searchQuery = allWords[0];  // Πρώτη λέξη (πιο συχνή, με τόνους)
+                console.log('Using first word instead of stem:', stem, '→', searchQuery);
+            }
+
+            // Build search URL - χρησιμοποιούμε την πρώτη λέξη για σωστό stemming
+            let url = '/search?q=' + encodeURIComponent(searchQuery);
+
+            // Προσθήκη του stem με το ranking του για colorful highlighting
+            if (stemRank !== undefined && stemRank !== null) {
+                url += '&keyword_stems_ranked=' + encodeURIComponent(stem + ':' + stemRank);
+            }
+
+            // Add speaker or party filter based on analysis type
+            if (analysisType === 'Βουλευτή') {
+                url += '&speaker=' + encodeURIComponent(entityName);
+            } else if (analysisType === 'Κόμματος') {
+                url += '&party=' + encodeURIComponent(entityName);
+            }
+
+            // ΚΡΙΣΙΜΟ: Προσθέτουμε year filter ΜΟΝΟ αν δεν είναι null/undefined
+            // Αυτό σημαίνει: μόνο για yearly keywords, ΟΧΙ για overall keywords
+            if (year !== null && year !== undefined && year !== 'null' && year !== '') {
+                console.log('Adding year filter:', year);
+                url += '&year_from=' + year + '&year_to=' + year;
+            } else {
+                console.log('No year filter - this is an OVERALL keyword (all years)');
+            }
+
+            console.log('Final URL:', url);
+            window.location.href = url;
+        }
+
+        // --- Word Cloud Logic ---
+        {% if results %}
+        // Store keywords data globally for use in click handlers
+        {% if results.overall_keywords %}
+        window.overallKeywordsData = {{ results.overall_keywords|tojson }};
+        console.log('Overall keywords data loaded:', window.overallKeywordsData.length, 'keywords');
+        {% endif %}
+
+        // Store yearly keywords data
+        {% if results.trends %}
+        {% for year, keywords in results.trends.items() %}
+        window.yearlyKeywordsData{{ year }} = {{ keywords|tojson }};
+        console.log('Year {{ year }} keywords data loaded:', window.yearlyKeywordsData{{ year }}.length, 'keywords');
+        {% endfor %}
+        {% endif %}
+
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('=== Word Cloud Debug ===');
+            console.log('WordCloud library available:', typeof WordCloud !== 'undefined');
+
+            function createWordCloud(canvas, keywordsData, weightFactor = 1.2, entityName = null, year = null, analysisType = null, fullKeywordsDataForHighlighting = null, yearFrom = null, yearTo = null) {
+                console.log('Creating word cloud for canvas:', canvas?.id);
+                console.log('Keywords data:', keywordsData);
+                console.log('Smart filters:', {entityName, year, analysisType, yearFrom, yearTo});
+                console.log('Full keywords data for highlighting:', fullKeywordsDataForHighlighting ? fullKeywordsDataForHighlighting.length : 'not provided');
+
+                if (!canvas) {
+                    console.error('Canvas not found!');
+                    return;
+                }
+
+                if (!keywordsData || keywordsData.length === 0) {
+                    console.warn('No keywords data!');
+                    return;
+                }
+
+                if (typeof WordCloud === 'undefined') {
+                    console.error('WordCloud library not loaded!');
+                    return;
+                }
+
+                // Find min/max scores for scaling font size
+                // Νέο format: [stem, [words], count] - το count είναι στο index 2
+                const scores = keywordsData.map(item => item[2]);
+                const minScore = Math.min(...scores);
+                const maxScore = Math.max(...scores);
+
+                // Convert data to the format the library wants: [word, size]
+                // Χρησιμοποιούμε το stem ως κύριο κείμενο
+                // Αλλά αποθηκεύουμε και την πρώτη λέξη για αναζήτηση
+                const wordCloudList = keywordsData.map(([stem, words, score]) => {
+                    let size;
+                    if (maxScore === minScore) {
+                        size = 40;
+                    } else {
+                        // Καλύτερη κλιμάκωση για πιο ευανάγνωστα μεγέθη
+                        size = 20 + ((score - minScore) / (maxScore - minScore)) * 70;
+                    }
+                    return [stem, size, words[0]]; // Προσθέτουμε και την πρώτη λέξη
+                });
+
+                console.log('Word cloud list:', wordCloudList.slice(0, 5));
+
+                // Δημιουργούμε mapping από stem σε λίστα λέξεων και ranking για αναζήτηση
+                const stemToWords = {};
+                const stemToRank = {};  // Νέο: mapping stem -> ranking
+                keywordsData.forEach(([stem, words, score], index) => {
+                    stemToWords[stem] = words; // Όλες οι λέξεις
+                    stemToRank[stem] = index;   // Το ranking (0, 1, 2, ...)
+                });
+
+                // Για το WordCloud library χρησιμοποιούμε μόνο [stem, size]
+                const wordCloudListSimple = wordCloudList.map(([stem, size]) => [stem, size]);
+
+                // Ποικιλία χρωμάτων
+                const colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd',
+                               '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf'];
+
+                try {
+                    WordCloud(canvas, {
+                        list: wordCloudListSimple,
+                        weightFactor: weightFactor,
+                        fontFamily: 'Open Sans, Arial, sans-serif',
+                        fontWeight: '600',
+                        color: function() {
+                            return colors[Math.floor(Math.random() * colors.length)];
+                        },
+                        rotateRatio: 0.2,
+                        rotationSteps: 2,
+                        backgroundColor: 'transparent',
+                        gridSize: 8,
+                        drawOutOfBound: false,
+                        shrinkToFit: true,
+                        hover: function(item) {
+                            if (item) {
+                                canvas.style.cursor = 'pointer';
+                            } else {
+                                canvas.style.cursor = 'default';
+                            }
+                        },
+                        click: function(item) {
+                            if (item) {
+                                const stem = item[0];  // Το stem από το word cloud
+                                const allWords = stemToWords[stem] || [];
+                                const stemRank = stemToRank[stem]; // Το ranking του stem
+
+                                // Build the full ranked words string for highlighting
+                                const keywordsToUse = fullKeywordsDataForHighlighting || keywordsData;
+
+                                // Build URL
+                                let url = '/search?q=' + encodeURIComponent(stem);
+
+                                // ΠΑΝΤΑ: Top-3 λέξεις από το stem που πατήθηκε
+                                if (keywordsToUse && keywordsToUse.length > 0) {
+                                    const rankedWordsString = buildRankedWordsForStem(keywordsToUse, stem);
+                                    if (rankedWordsString) {
+                                        url += '&keyword_words_ranked=' + encodeURIComponent(rankedWordsString);
+                                    }
+                                }
+
+                                // Add filters
+                                if (entityName && analysisType) {
+                                    if (analysisType === 'Βουλευτή') {
+                                        url += '&speaker=' + encodeURIComponent(entityName);
+                                    } else if (analysisType === 'Κόμματος') {
+                                        url += '&party=' + encodeURIComponent(entityName);
+                                    }
+                                }
+
+                                // Add year filter - προτεραιότητα στο specific year, μετά στο range
+                                if (year !== null && year !== undefined && year !== 'null' && year !== '') {
+                                    // Specific year (από yearly word cloud)
+                                    url += '&year_from=' + year + '&year_to=' + year;
+                                } else if (yearFrom || yearTo) {
+                                    // Year range (από overall word cloud με φίλτρα)
+                                    if (yearFrom && yearFrom !== '') {
+                                        url += '&year_from=' + yearFrom;
+                                    }
+                                    if (yearTo && yearTo !== '') {
+                                        url += '&year_to=' + yearTo;
+                                    }
+                                }
+
+                                console.log('Word cloud click - navigating to:', url);
+                                window.location.href = url;
+                            }
+                        }
+                    });
+                    console.log('✓ Word cloud created successfully for', canvas.id);
+                } catch (error) {
+                    console.error('Error creating word cloud:', error);
+                }
+            }
+
+            // Create Overall Word Cloud
+            {% if results.overall_keywords %}
+            const overallKeywords = {{ results.overall_keywords|tojson }};
+            const overallCanvas = document.getElementById('wordCloudCanvas-overall');
+            const entityName = {{ results.entity_name|tojson }};
+            const analysisType = {{ results.analysis_type|tojson }};
+            const yearFrom = {{ results.year_from|tojson }};
+            const yearTo = {{ results.year_to|tojson }};
+            console.log('Overall canvas found:', overallCanvas !== null);
+            console.log('Year range for overall:', yearFrom, '-', yearTo);
+            // Pass entity info for smart filtering, no specific year (overall period), year range, AND full keywords data
+            createWordCloud(overallCanvas, overallKeywords, 1.5, entityName, null, analysisType, window.overallKeywordsData, yearFrom, yearTo);
+            {% endif %}
+
+            // Create Yearly Word Clouds
+            {% if results.trends %}
+            const trendsData = {{ results.trends|tojson }};
+            console.log('Trends data:', trendsData);
+            for (const year in trendsData) {
+                if (Object.hasOwnProperty.call(trendsData, year)) {
+                    const keywordsData = trendsData[year];
+                    const canvas = document.getElementById('wordCloudCanvas-' + year);
+                    // Pass entity info AND year for smart filtering, AND pass full keywords data for this year
+                    const fullYearKeywordsData = window['yearlyKeywordsData' + year];
+                    createWordCloud(canvas, keywordsData, 1.2, entityName, year, analysisType, fullYearKeywordsData);
+                }
+            }
+            {% endif %}
+        });
+        {% endif %}
+
+        // JavaScript for clustering collapsible sections
+        document.querySelectorAll('[data-bs-toggle="collapse"]').forEach(function(btn) {
+            const targetId = btn.getAttribute('data-bs-target');
+            const target = document.querySelector(targetId);
+
+            if (target) {
+                target.addEventListener('shown.bs.collapse', function() {
+                    const icon = btn.querySelector('i');
+                    const textSpan = btn.querySelector('.btn-text');
+                    if (icon) icon.className = 'bi bi-eye-slash me-1';
+                    if (textSpan) textSpan.textContent = 'Κρύψε τις ομιλίες';
+                });
+
+                target.addEventListener('hidden.bs.collapse', function() {
+                    const icon = btn.querySelector('i');
+                    const textSpan = btn.querySelector('.btn-text');
+                    if (icon) icon.className = 'bi bi-eye me-1';
+                    if (textSpan) textSpan.textContent = 'Δες τις 5 πιο αντιπροσωπευτικές ομιλίες';
+                });
+            }
+        });
+
+        // --- LSI Topics PCA Scatter Plot ---
+        async function loadLSITopicsScatterPlot() {
+            const canvas = document.getElementById('lsiTopicsScatterPlot');
+            const loadingDiv = document.getElementById('lsiTopicsScatterLoading');
+            const errorDiv = document.getElementById('lsiTopicsScatterError');
+
+            if (!canvas) return; // Not on this page
+
+            try {
+                // Fetch PCA data from API
+                const response = await fetch('/api/lsi-topics-pca');
+                const data = await response.json();
+
+                // Hide loading
+                if (loadingDiv) loadingDiv.style.display = 'none';
+
+                if (!data.topics || data.topics.length === 0) {
+                    // Show error message
+                    if (errorDiv) errorDiv.style.display = 'block';
+                    canvas.style.display = 'none';
+                    return;
+                }
+
+                // Prepare data for scatter plot
+                const scatterData = data.topics.map(topic => ({
+                    x: topic.pca_x,
+                    y: topic.pca_y,
+                    label: topic.topic_name || `Topic ${topic.topic_id}`,
+                    topicId: topic.topic_id,
+                    keywords: topic.top_keywords,
+                    variance: topic.explained_variance,
+                    // Size based on explained variance (radius 5-20)
+                    r: 5 + (topic.explained_variance * 150)
+                }));
+
+                // Create color gradient based on explained variance
+                const maxVariance = Math.max(...data.topics.map(t => t.explained_variance));
+                const minVariance = Math.min(...data.topics.map(t => t.explained_variance));
+
+                const colors = scatterData.map(point => {
+                    // Normalize variance to 0-1
+                    const normalized = (point.variance - minVariance) / (maxVariance - minVariance || 1);
+                    // Color gradient: green (low) -> yellow -> red (high)
+                    const hue = (1 - normalized) * 120; // 120 = green, 0 = red
+                    return `hsla(${hue}, 70%, 50%, 0.7)`;
+                });
+
+                // Create scatter plot
+                const ctx = canvas.getContext('2d');
+                new Chart(ctx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [{
+                            label: 'LSI Topics',
+                            data: scatterData,
+                            backgroundColor: colors,
+                            borderColor: colors.map(c => c.replace('0.7', '1')),
+                            borderWidth: 2,
+                            pointRadius: scatterData.map(d => d.r),
+                            pointHoverRadius: scatterData.map(d => d.r + 3)
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: `${data.count} LSI Topics σε 2D χώρο (PCA)`,
+                                font: {
+                                    size: 16,
+                                    weight: 'bold'
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const point = context.raw;
+                                        const keywords = point.keywords.split(', ').slice(0, 5).join(', ');
+                                        return [
+                                            point.label,
+                                            `Variance: ${(point.variance * 100).toFixed(2)}%`,
+                                            `Keywords: ${keywords}...`,
+                                            `Position: (${point.x.toFixed(3)}, ${point.y.toFixed(3)})`
+                                        ];
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                position: 'bottom',
+                                title: {
+                                    display: true,
+                                    text: 'PCA Component 1',
+                                    font: {
+                                        size: 14,
+                                        weight: 'bold'
+                                    }
+                                },
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'PCA Component 2',
+                                    font: {
+                                        size: 14,
+                                        weight: 'bold'
+                                    }
+                                },
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            }
+                        }
+                    }
+                });
+
+            } catch (error) {
+                console.error('Error loading LSI topics PCA scatter plot:', error);
+                if (loadingDiv) loadingDiv.style.display = 'none';
+                if (errorDiv) {
+                    errorDiv.style.display = 'block';
+                    errorDiv.innerHTML = `
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        Σφάλμα κατά τη φόρτωση PCA data: ${error.message}
+                    `;
+                }
+                canvas.style.display = 'none';
+            }
+        }
+
+        // Load scatter plot when LSI tab is shown
+        document.addEventListener('DOMContentLoaded', function() {
+            const lsiTab = document.getElementById('lsi-tab');
+            if (lsiTab) {
+                // Load on tab show
+                lsiTab.addEventListener('shown.bs.tab', function() {
+                    // Check if chart already exists
+                    const canvas = document.getElementById('lsiTopicsScatterPlot');
+                    if (canvas && !canvas.dataset.loaded) {
+                        loadLSITopicsScatterPlot();
+                        canvas.dataset.loaded = 'true';
+                    }
+                });
+
+                // Load immediately if LSI tab is active
+                if (lsiTab.classList.contains('active')) {
+                    loadLSITopicsScatterPlot();
+                    const canvas = document.getElementById('lsiTopicsScatterPlot');
+                    if (canvas) canvas.dataset.loaded = 'true';
+                }
+            }
+        });
+
+        // --- Party Similarity Scatter Plot ---
+        let partySimData = null;  // Cache the data
+
+        async function loadPartyScatterPlot() {
+            const canvas = document.getElementById('partyScatterPlot');
+            const loadingDiv = document.getElementById('partyScatterLoading');
+            const errorDiv = document.getElementById('partyScatterError');
+            const tableCard = document.getElementById('topSimilarPartiesCard');
+
+            if (!canvas) return;
+
+            try {
+                const response = await fetch('/api/party-similarity');
+                const data = await response.json();
+
+                if (loadingDiv) loadingDiv.style.display = 'none';
+
+                if (!data.parties || data.parties.length === 0) {
+                    if (errorDiv) errorDiv.style.display = 'block';
+                    canvas.style.display = 'none';
+                    return;
+                }
+
+                // Cache data for table
+                partySimData = data;
+
+                // Prepare scatter data
+                const scatterData = data.parties.map(party => ({
+                    x: party.pca_x,
+                    y: party.pca_y,
+                    label: party.party_name,
+                    speeches: party.num_speeches,
+                    // Size based on num_speeches (log scale)
+                    r: 8 + Math.log(party.num_speeches + 1) * 2
+                }));
+
+                // Color coding by num_speeches
+                const maxSpeeches = Math.max(...data.parties.map(p => p.num_speeches));
+                const minSpeeches = Math.min(...data.parties.map(p => p.num_speeches));
+
+                const colors = scatterData.map(point => {
+                    const normalized = (point.speeches - minSpeeches) / (maxSpeeches - minSpeeches || 1);
+                    const hue = 200 + (normalized * 40); // Blue spectrum
+                    return `hsla(${hue}, 70%, 55%, 0.75)`;
+                });
+
+                // Create chart
+                const ctx = canvas.getContext('2d');
+                new Chart(ctx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [{
+                            label: 'Κόμματα',
+                            data: scatterData,
+                            backgroundColor: colors,
+                            borderColor: colors.map(c => c.replace('0.75', '1')),
+                            borderWidth: 2,
+                            pointRadius: scatterData.map(d => d.r),
+                            pointHoverRadius: scatterData.map(d => d.r + 4)
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {display: false},
+                            title: {
+                                display: true,
+                                text: `${data.parties.length} Κόμματα σε 2D χώρο (PCA)`,
+                                font: {size: 16, weight: 'bold'}
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const point = context.raw;
+                                        return [
+                                            point.label,
+                                            `Ομιλίες: ${point.speeches.toLocaleString()}`,
+                                            `Position: (${point.x.toFixed(3)}, ${point.y.toFixed(3)})`
+                                        ];
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                title: {display: true, text: 'PCA Component 1', font: {size: 14, weight: 'bold'}},
+                                grid: {color: 'rgba(0, 0, 0, 0.1)'}
+                            },
+                            y: {
+                                title: {display: true, text: 'PCA Component 2', font: {size: 14, weight: 'bold'}},
+                                grid: {color: 'rgba(0, 0, 0, 0.1)'}
+                            }
+                        }
+                    }
+                });
+
+                // Show top similarities table
+                if (tableCard) {
+                    tableCard.style.display = 'block';
+                    populateTopSimilarities();
+                }
+
+            } catch (error) {
+                console.error('Error loading party scatter plot:', error);
+                if (loadingDiv) loadingDiv.style.display = 'none';
+                if (errorDiv) {
+                    errorDiv.style.display = 'block';
+                    errorDiv.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>Σφάλμα: ${error.message}`;
+                }
+                canvas.style.display = 'none';
+            }
+        }
+
+        function populateTopSimilarities() {
+            if (!partySimData) return;
+
+            const tbody = document.getElementById('topSimilarPartiesBody');
+            if (!tbody) return;
+
+            // Get unique pairs (avoid duplicates like A-B and B-A)
+            const seen = new Set();
+            const uniquePairs = [];
+
+            for (const sim of partySimData.similarities) {
+                const pair = [sim.party1_name, sim.party2_name].sort().join('|');
+                if (!seen.has(pair) && sim.party1_name !== sim.party2_name) {
+                    seen.add(pair);
+                    uniquePairs.push(sim);
+                }
+            }
+
+            // Sort by similarity and take top 10
+            uniquePairs.sort((a, b) => b.similarity_score - a.similarity_score);
+            const top10 = uniquePairs.slice(0, 10);
+
+            // Populate table
+            tbody.innerHTML = top10.map((sim, i) => `
+                <tr>
+                    <td class="text-center">${i + 1}</td>
+                    <td>${sim.party1_name}</td>
+                    <td>${sim.party2_name}</td>
+                    <td class="text-center">
+                        <span class="badge bg-success">${(sim.similarity_score * 100).toFixed(2)}%</span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Load party scatter when tab shown
+        document.addEventListener('DOMContentLoaded', function() {
+            const partyTab = document.getElementById('party-sim-tab');
+            if (partyTab) {
+                partyTab.addEventListener('shown.bs.tab', function() {
+                    const canvas = document.getElementById('partyScatterPlot');
+                    if (canvas && !canvas.dataset.loaded) {
+                        loadPartyScatterPlot();
+                        canvas.dataset.loaded = 'true';
+                    }
+                });
+
+                if (partyTab.parentElement.classList.contains('active')) {
+                    loadPartyScatterPlot();
+                    const canvas = document.getElementById('partyScatterPlot');
+                    if (canvas) canvas.dataset.loaded = 'true';
+                }
+            }
+        });
+
+        // --- Clusters Scatter Plot ---
+        async function loadClustersScatterPlot() {
+            const canvas = document.getElementById('clustersScatterPlot');
+            const loadingDiv = document.getElementById('clustersScatterLoading');
+            const errorDiv = document.getElementById('clustersScatterError');
+
+            if (!canvas) return;
+
+            try {
+                const response = await fetch('/api/clusters-pca');
+                const data = await response.json();
+
+                if (loadingDiv) loadingDiv.style.display = 'none';
+
+                if (!data.clusters || data.clusters.length === 0) {
+                    if (errorDiv) errorDiv.style.display = 'block';
+                    canvas.style.display = 'none';
+                    return;
+                }
+
+                // Prepare scatter data
+                const scatterData = data.clusters.map(cluster => ({
+                    x: cluster.pca_x,
+                    y: cluster.pca_y,
+                    label: `Cluster ${cluster.cluster_id}`,
+                    size: cluster.size,
+                    keywords: cluster.top_keywords,
+                    // Size based on cluster size (log scale)
+                    r: 6 + Math.log(cluster.size + 1) * 3
+                }));
+
+                // Color coding by size
+                const maxSize = Math.max(...data.clusters.map(c => c.size));
+                const minSize = Math.min(...data.clusters.map(c => c.size));
+
+                const colors = scatterData.map(point => {
+                    const normalized = (point.size - minSize) / (maxSize - minSize || 1);
+                    const hue = 120 - (normalized * 60); // Green to Yellow
+                    return `hsla(${hue}, 70%, 50%, 0.7)`;
+                });
+
+                // Create chart
+                const ctx = canvas.getContext('2d');
+                new Chart(ctx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [{
+                            label: 'Clusters',
+                            data: scatterData,
+                            backgroundColor: colors,
+                            borderColor: colors.map(c => c.replace('0.7', '1')),
+                            borderWidth: 2,
+                            pointRadius: scatterData.map(d => d.r),
+                            pointHoverRadius: scatterData.map(d => d.r + 4)
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {display: false},
+                            title: {
+                                display: true,
+                                text: `${data.count} Clusters σε 2D χώρο (PCA)`,
+                                font: {size: 16, weight: 'bold'}
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const point = context.raw;
+                                        const keywords = point.keywords.split(', ').slice(0, 5).join(', ');
+                                        return [
+                                            point.label,
+                                            `Size: ${point.size.toLocaleString()} ομιλίες`,
+                                            `Keywords: ${keywords}...`,
+                                            `Position: (${point.x.toFixed(3)}, ${point.y.toFixed(3)})`
+                                        ];
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                title: {display: true, text: 'PCA Component 1', font: {size: 14, weight: 'bold'}},
+                                grid: {color: 'rgba(0, 0, 0, 0.1)'}
+                            },
+                            y: {
+                                title: {display: true, text: 'PCA Component 2', font: {size: 14, weight: 'bold'}},
+                                grid: {color: 'rgba(0, 0, 0, 0.1)'}
+                            }
+                        }
+                    }
+                });
+
+            } catch (error) {
+                console.error('Error loading clusters scatter plot:', error);
+                if (loadingDiv) loadingDiv.style.display = 'none';
+                if (errorDiv) {
+                    errorDiv.style.display = 'block';
+                    errorDiv.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>Σφάλμα: ${error.message}`;
+                }
+                canvas.style.display = 'none';
+            }
+        }
+
+        // Load clusters scatter when tab shown
+        document.addEventListener('DOMContentLoaded', function() {
+            const clusterTab = document.getElementById('clustering-tab');
+            if (clusterTab) {
+                clusterTab.addEventListener('shown.bs.tab', function() {
+                    const canvas = document.getElementById('clustersScatterPlot');
+                    if (canvas && !canvas.dataset.loaded) {
+                        loadClustersScatterPlot();
+                        canvas.dataset.loaded = 'true';
+                    }
+                });
+
+                if (clusterTab.classList.contains('active')) {
+                    loadClustersScatterPlot();
+                    const canvas = document.getElementById('clustersScatterPlot');
+                    if (canvas) canvas.dataset.loaded = 'true';
+                }
+            }
+        });
+
+        // --- Temporal Evolution Line Chart ---
+        async function loadTemporalEvolution(entityName, entityType) {
+            const canvas = document.getElementById('temporalEvolutionChart');
+            const errorDiv = document.getElementById('temporalEvolutionError');
+            const errorText = document.getElementById('temporalEvolutionErrorText');
+            const loadingDiv = document.getElementById('temporalEvolutionLoading');
+
+            if (!canvas) return; // Not on this page
+
+            try {
+                // Fetch temporal evolution data from API
+                const response = await fetch(`/api/temporal-evolution?name=${encodeURIComponent(entityName)}&type=${entityType}`);
+                const data = await response.json();
+
+                // Hide loading
+                if (loadingDiv) loadingDiv.style.display = 'none';
+
+                if (!response.ok || !data.data || data.data.length === 0) {
+                    // Show error message
+                    if (errorDiv && errorText) {
+                        errorText.textContent = data.error || 'Δεν βρέθηκαν δεδομένα χρονικής εξέλιξης';
+                        errorDiv.style.display = 'block';
+                    }
+                    canvas.style.display = 'none';
+                    return;
+                }
+
+                // Show canvas
+                canvas.style.display = 'block';
+
+                // Prepare data for line chart
+                const years = data.data.map(item => item.year);
+                const lsi0 = data.data.map(item => item.lsi_0);
+                const lsi1 = data.data.map(item => item.lsi_1);
+                const lsi2 = data.data.map(item => item.lsi_2);
+
+                // Create line chart
+                const ctx = canvas.getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: years,
+                        datasets: [
+                            {
+                                label: 'LSI Component 0',
+                                data: lsi0,
+                                borderColor: 'rgba(255, 99, 132, 1)',
+                                backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            },
+                            {
+                                label: 'LSI Component 1',
+                                data: lsi1,
+                                borderColor: 'rgba(54, 162, 235, 1)',
+                                backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            },
+                            {
+                                label: 'LSI Component 2',
+                                data: lsi2,
+                                borderColor: 'rgba(75, 192, 192, 1)',
+                                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            },
+                            title: {
+                                display: true,
+                                text: `Χρονική Εξέλιξη Θεματικών Περιοχών - ${data.entity}`
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.dataset.label}: ${context.parsed.y.toFixed(4)}`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Έτος'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'LSI Component Value'
+                                }
+                            }
+                        }
+                    }
+                });
+
+            } catch (error) {
+                console.error('Error loading temporal evolution:', error);
+                if (loadingDiv) loadingDiv.style.display = 'none';
+                if (errorDiv && errorText) {
+                    errorText.textContent = `Σφάλμα: ${error.message}`;
+                    errorDiv.style.display = 'block';
+                }
+                canvas.style.display = 'none';
+            }
+        }
+
+        // Load temporal evolution when results are present
+        {% if results %}
+        document.addEventListener('DOMContentLoaded', function() {
+            const entityName = "{{ results.entity_name }}";
+            const analysisType = "{{ results.analysis_type }}";
+            const entityType = analysisType === 'Βουλευτή' ? 'member' : 'party';
+
+            loadTemporalEvolution(entityName, entityType);
+        });
+        {% endif %}
+
+    </script>
+</body>
+</html>

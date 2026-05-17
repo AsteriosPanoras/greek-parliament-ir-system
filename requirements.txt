@@ -1,0 +1,35 @@
+# Core dependencies
+rank-bm25>=0.2.2
+tqdm>=4.66.0
+numpy>=1.24.0
+pandas>=2.0.0
+PyStemmer>=2.0.0
+scikit-learn>=1.3.0
+
+# NLP and Machine Learning
+nltk>=3.8.0
+scipy>=1.10.0
+gensim>=4.3.0
+tf-keras>=2.16.0
+
+# Web App dependencies
+Flask>=3.0.0
+markupsafe>=2.1.0
+
+# Search Engine (Semantic & Hybrid Search)
+sentence-transformers>=2.2.0
+torch>=2.0.0
+faiss-cpu>=1.7.4
+
+# Clustering (optional για καλύτερο elbow detection)
+kneed>=0.8.0
+
+# GPU Acceleration (optional - για CUDA-enabled GPUs)
+# Uncomment αν έχεις NVIDIA GPU με CUDA:
+# cupy-cuda12x>=12.0.0
+# cuml-cu12>=24.0.0
+# Εγκατάσταση: pip install cupy-cuda12x cuml-cu12 --extra-index-url=https://pypi.nvidia.com
+
+# Note: sqlite3 is built-in with Python
+
+#source ~/.venvs/anaktisipliroforias/bin/activate

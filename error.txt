@@ -1,0 +1,11 @@
+defrule r1
+	(object (isa (internal-component) (name ?c)
+		(suspect yes)
+		(connects_with ?s1)
+		(not(connects_with ?s2)))
+	)
+	(object (name ?s1) (isa sensor) (suspect yes))
+	(object (name ?s2) (isa sensor) (suspect yes))
+	(test (neq ?s1 ?s2))
+	=>
+	(send ?c put-suspect no)

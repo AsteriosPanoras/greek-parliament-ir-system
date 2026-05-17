@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ομιλία - Αρχείο Πρακτικών Βουλής</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-light bg-white py-3 border-bottom sticky-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <i class="bi bi-bank me-2" style="font-size: 32px;"></i>
+                <span class="fw-bold">Αρχείο Βουλής</span>
+            </a>
+            <div class="ms-auto">
+                <a class="btn btn-outline-primary" href="javascript:history.back()">
+                    <i class="bi bi-arrow-left me-1"></i> Επιστροφή στα Αποτελέσματα
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4 my-md-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-xl-9">
+                {% if speech %}
+                <div class="speech-header mb-5">
+                    <h1 class="h2 fw-bold mb-3">Ομιλία στη Βουλή</h1>
+                    <p class="lead text-muted">Αναλυτική προβολή της ομιλίας και των σχετικών πληροφοριών.</p>
+                </div>
+
+                <!-- Metadata Box -->
+                <div class="card bg-light-subtle border-0 p-4 mb-5">
+                    <div class="row g-4 align-items-center">
+                        <div class="col-md-6">
+                            <h4 class="h5 fw-bold mb-1">{{ speech.member_name }}</h4>
+                            <p class="text-muted mb-0">Μέλος του κόμματος "{{ speech.party_name }}"</p>
+                        </div>
+                        <div class="col-md-6">
+                            <ul class="list-unstyled mb-0">
+                                <li class="mb-2"><i class="bi bi-calendar-event me-2 text-primary"></i><strong>Ημερομηνία:</strong> {{ speech.sitting_date }}</li>
+                                <li class="mb-2"><i class="bi bi-card-text me-2 text-primary"></i><strong>Μέγεθος:</strong> Περίπου {{ word_count }} λέξεις</li>
+                                <li><i class="bi bi-clock me-2 text-primary"></i><strong>Ανάγνωση:</strong> ~{{ reading_time }} λεπτά</li>
+                            </ul>
+                        </div>
+                    </div>
+                    {% if query %}
+                    <hr class="my-3">
+                    <div class="d-flex align-items-center flex-wrap">
+                        <strong class="me-3 small">Σχετικοί Όροι:</strong>
+                        {% for term in query.split() %}
+                            <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill me-2 mb-1">{{ term }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if keywords %}
+                    <hr class="my-3">
+                    <div class="d-flex align-items-center flex-wrap">
+                        <strong class="me-3 small">Λέξεις-Κλειδιά:</strong>
+                        {% for keyword in keywords %}
+                            {# keyword format: [stem, [words], count] - δείχνουμε την πρώτη λέξη (πιο συχνή) και το count #}
+                            <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill me-2 mb-1" title="Εμφανίσεις: {{ keyword[2] }}">{{ keyword[1][0] }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Speech Body -->
+                <h3 class="h4 fw-bold mb-4">Πλήρες Κείμενο Ομιλίας</h3>
+
+                {% if keyword_words_ranked or keyword_stems_ranked %}
+                <!-- Highlight Legend -->
+                <div class="alert alert-info mb-4">
+                    <strong><i class="bi bi-info-circle me-2"></i>Χρώματα Επισήμανσης:</strong>
+                    <span class="ms-2">
+                        <mark style="background-color: #FFD700 !important; padding: 2px 6px; border-radius: 3px; font-weight: 600;">1η πιο συχνή λέξη</mark>
+                        <mark style="background-color: #FFA500 !important; padding: 2px 6px; border-radius: 3px; font-weight: 600;" class="ms-2">2η πιο συχνή</mark>
+                        <mark style="background-color: #FF6347 !important; padding: 2px 6px; border-radius: 3px; font-weight: 600;" class="ms-2">3η πιο συχνή</mark>
+                        <mark style="background-color: #87CEEB !important; padding: 2px 6px; border-radius: 3px; font-weight: 600;" class="ms-2">Υπόλοιπες</mark>
+                    </span>
+                </div>
+                {% endif %}
+
+                <div class="speech-body" style="line-height: 1.8; font-size: 1.1rem;">
+                    <p>{{ speech.speech_text | nl2br | safe }}</p>
+                </div>
+                {% else %}
+                <div class="alert alert-danger">Η ομιλία δεν βρέθηκε.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <footer class="container text-center py-4 mt-5 border-top">
+        <small class="text-muted">&copy; 2025 - Αρχείο Πρακτικών Βουλής των Ελλήνων. (Αυτό είναι ένα παράδειγμα)</small>
+    </footer>
+
+</body>
+</html>

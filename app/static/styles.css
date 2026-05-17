@@ -1,0 +1,243 @@
+:root {
+    --primary-color: #007AFF; /* Apple's Blue */
+    --primary-hover: #0056b3; 
+    --background-color: #F9FAFB; /* Light Gray */
+    --surface-color: #FFFFFF;
+    --text-color: #1F2937; /* Slate 800 */
+    --text-muted-color: #4B5563; /* Slate 600 */
+    --border-color: #E5E7EB; /* Slate 200 */
+    --highlight-bg: #FEF08A; /* Light Yellow for highlighting */
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: url('https://images.unsplash.com/photo-1609951200388-9963a40838b4?q=80&w=2070&auto=format&fit=crop') no-repeat center center fixed;
+    background-size: cover;
+    color: var(--text-color);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.navbar.navbar-translucent {
+    background-color: rgba(248, 249, 250, 0.75); /* Semi-transparent light background */
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+}
+
+.search-container {
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+    animation: float-in 0.8s ease-out forwards;
+    opacity: 0;
+    transform: translateY(20px);
+}
+
+@keyframes float-in {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Main content sections below the hero */
+.content-section {
+    background-color: var(--surface-color);
+    padding-top: 4rem;
+    padding-bottom: 4rem;
+}
+
+.content-section-alt {
+    background-color: var(--background-color);
+}
+
+.main-search-wrapper .form-control,
+.input-group .form-control {
+    border-color: #D1D5DB;
+}
+
+.main-search-wrapper .form-control:focus,
+.input-group .form-control:focus {
+    box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.25);
+    border-color: var(--primary-color);
+    z-index: 5;
+}
+
+.btn-primary {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out;
+}
+
+.btn-primary:hover {
+    background-color: var(--primary-hover);
+    border-color: var(--primary-hover);
+}
+
+.btn-search {
+    z-index: 10;
+}
+
+.text-primary {
+    color: var(--primary-color) !important;
+}
+
+.advanced-toggle-btn {
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted-color);
+    transition: color 0.2s ease-in-out;
+}
+
+.advanced-toggle-btn:hover {
+    color: var(--primary-color);
+}
+
+.advanced-toggle-btn i {
+    transition: transform 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+#advancedFilters {
+    transition: all 0.4s ease-in-out;
+    background-color: #F9FAFB;
+}
+
+/* Quick Link Card Flip Animation */
+.quick-link-card {
+    perspective: 1000px;
+}
+
+.quick-link-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    text-align: center;
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+    border: 1px solid var(--border-color);
+    border-radius: .375rem; /* Bootstrap's default card border-radius */
+    box-shadow: 0 1px 3px 0 rgba(0,0,0,0.05);
+}
+
+.quick-link-card:hover .quick-link-card-inner {
+    transform: rotateY(180deg);
+}
+
+.quick-link-card-front, .quick-link-card-back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 1.5rem;
+}
+
+.quick-link-card-back {
+    background-color: var(--primary-color);
+    color: white;
+    transform: rotateY(180deg);
+    border-radius: .375rem;
+}
+
+.icon-lg {
+    font-size: 2.5rem;
+}
+
+.stats-section .stat-item {
+    opacity: 0;
+    transform: translateY(20px);
+    animation: fade-up 0.6s ease-out forwards;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+/* Staggered animation for stats */
+.stats-section .stat-item:nth-child(2) { animation-delay: 0.2s; }
+.stats-section .stat-item:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes fade-up {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.section-fade-in.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.result-item {
+    background-color: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    box-shadow: 0 1px 2px 0 rgba(0,0,0,0.03);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    opacity: 0;
+    transform: translateY(15px);
+    animation: fade-up 0.5s ease-out forwards;
+}
+
+.result-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px 0 rgba(0,0,0,0.06);
+}
+
+/* Staggered animation for result items */
+.results-list .result-item:nth-child(2) { animation-delay: 0.1s; }
+.results-list .result-item:nth-child(3) { animation-delay: 0.2s; }
+.results-list .result-item:nth-child(4) { animation-delay: 0.3s; }
+.results-list .result-item:nth-child(5) { animation-delay: 0.4s; }
+
+.result-item .card-title a {
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+.result-item .card-title a:hover {
+    text-decoration: underline;
+}
+
+.result-snippet strong {
+    background-color: var(--highlight-bg);
+    color: var(--text-color);
+    font-weight: 600;
+    padding: 0 2px;
+    border-radius: 2px;
+}
+
+.pagination .page-link {
+    color: var(--primary-color);
+}
+
+.pagination .page-item.active .page-link {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    color: white;
+}
+
+.footer-section {
+    background-color: var(--background-color);
+}
+
+/* Highlighting για λέξεις αναζήτησης */
+/* ΚΡΙΣΙΜΟ: Τα inline styles με !important ΔΕΝ πρέπει να override-άρονται */
+mark {
+    color: #000;
+}
+
+/* Legacy highlighting (χωρίς inline background-color) */
+mark:not([style*="background-color"]) {
+    background-color: #FFE066;
+    padding: 2px 4px;
+    border-radius: 3px;
+    font-weight: 600;
+    box-shadow: 0 0 0 2px rgba(255, 224, 102, 0.3);
+    /* ΟΧΙ animation για ranked highlights! */
+}
+
+/* Ranked highlighting (ΜΕ inline background-color) - ΔΕΝ override-άρουμε ΤΙΠΟΤΑ */
+/* Τα inline styles με !important έχουν την υψηλότερη προτεραιότητα */

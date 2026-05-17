@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Αποτελέσματα Αναζήτησης - Πρακτικά Βουλής</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+    <style>
+        .select2-container.loading .select2-selection {
+            opacity: 0.6;
+            pointer-events: none;
+            background: linear-gradient(90deg, #f8f9fa 25%, #e9ecef 50%, #f8f9fa 75%);
+            background-size: 200% 100%;
+            animation: loading-shimmer 1.5s infinite;
+        }
+        @keyframes loading-shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-light bg-white py-3 border-bottom sticky-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <i class="bi bi-bank me-2" style="font-size: 32px;"></i>
+                <span class="fw-bold">Αρχείο Βουλής</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Αρχική</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/analytics">Ανάλυση & Insights</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4 my-md-5">
+
+        <!-- Search Bar & Filters -->
+        <div class="row justify-content-center mb-5">
+            <div class="col-lg-10 col-xl-9">
+                <form action="/search" method="get">
+                    <!-- Main Search Input -->
+                    <div class="input-group input-group-lg mb-3">
+                        <input
+                            type="text"
+                            name="q"
+                            class="form-control"
+                            placeholder="Αναζήτηση όρων, ονομάτων ή φράσεων..."
+                            value="{{ query }}"
+                            required
+                            autocomplete="off">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+
+                    <!-- Advanced Filters -->
+                    <div class="card border-0 bg-light p-3">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Ομιλητής</label>
+                                <select name="speaker" class="form-select form-select-sm" id="speaker-filter">
+                                    <option value="">{% if party %}Βουλευτές κόμματος{% else %}Όλοι οι ομιλητές{% endif %}</option>
+                                    {% for member in display_members %}
+                                        <option value="{{ member }}" {% if speaker == member %}selected{% endif %}>{{ member }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Κόμμα</label>
+                                <select name="party" class="form-select form-select-sm" id="party-filter">
+                                    <option value="">{% if speaker %}Κόμματα βουλευτή{% else %}Όλα τα κόμματα{% endif %}</option>
+                                    {% for party_name in display_parties %}
+                                        <option value="{{ party_name }}" {% if party == party_name %}selected{% endif %}>{{ party_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Από έτος</label>
+                                <input type="number" name="year_from" class="form-control form-control-sm" value="{{ year_from }}" placeholder="1989" min="1989" max="2020">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Έως έτος</label>
+                                <input type="number" name="year_to" class="form-control form-control-sm" value="{{ year_to }}" placeholder="2020" min="1989" max="2020">
+                            </div>
+                        </div>
+                        <!-- Hidden fields to preserve keyword params -->
+                        {% if keyword_stems_ranked %}
+                        <input type="hidden" name="keyword_stems_ranked" value="{{ keyword_stems_ranked }}">
+                        {% elif keyword_words %}
+                        <input type="hidden" name="keyword_words" value="{{ keyword_words }}">
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-xl-9">
+                
+                <div class="d-flex justify-content-between align-items-baseline mb-3">
+                    <h1 class="h4">Αποτελέσματα για "{{ query }}"</h1>
+                    <p class="text-muted small">Βρέθηκαν {{ result_count }} αποτελέσματα ({{ search_time }} δευτ.)</p>
+                </div>
+
+                {% if keyword_words_ranked or keyword_stems_ranked %}
+                <!-- Highlight Legend -->
+                <div class="alert alert-info mb-4">
+                    <strong><i class="bi bi-info-circle me-2"></i>Χρώματα Επισήμανσης:</strong>
+                    <span class="ms-2">
+                        <mark style="background-color: #FFD700 !important; padding: 2px 6px; border-radius: 3px; font-weight: 600;">1η πιο συχνή λέξη</mark>
+                        <mark style="background-color: #FFA500 !important; padding: 2px 6px; border-radius: 3px; font-weight: 600;" class="ms-2">2η πιο συχνή</mark>
+                        <mark style="background-color: #FF6347 !important; padding: 2px 6px; border-radius: 3px; font-weight: 600;" class="ms-2">3η πιο συχνή</mark>
+                        <mark style="background-color: #87CEEB !important; padding: 2px 6px; border-radius: 3px; font-weight: 600;" class="ms-2">Υπόλοιπες</mark>
+                    </span>
+                </div>
+                {% endif %}
+
+                <div class="results-list">
+                    {% if results %}
+                        {% for result in results %}
+                        <div class="card result-item mb-3">
+                            <div class="card-body">
+                                <h5 class="card-title h6">
+                                    {# Αυτός ο σύνδεσμος θα μπορούσε να οδηγεί σε μια σελίδα με ολόκληρη την ομιλία #}
+                                    <a href="/speech/{{ result.speech_id }}?q={{ query|urlencode }}{% if keyword_words_ranked %}&keyword_words_ranked={{ keyword_words_ranked|urlencode }}{% endif %}{% if keyword_stems_ranked %}&keyword_stems_ranked={{ keyword_stems_ranked|urlencode }}{% elif keyword_words %}&keyword_words={{ keyword_words|urlencode }}{% endif %}" class="text-decoration-none stretched-link">
+                                        Ομιλία του/της {{ result.member_name }} στις {{ result.sitting_date }}
+                                    </a>
+                                </h5> 
+                                <p class="card-text result-snippet">
+                                    ...{{ result.speech_text | safe }}...
+                                </p>
+                                <div class="result-meta text-muted small">
+                                    <span class="me-3" title="Ομιλητής"><i class="bi bi-person-fill me-1"></i><strong>{{ result.member_name }}</strong></span>
+                                    <span class="me-3" title="Ημερομηνία"><i class="bi bi-calendar-event me-1"></i>{{ result.sitting_date }}</span>
+                                    <span title="Κόμμα" class="d-inline-flex align-items-center">
+                                        {% if result.party_name in PARTY_LOGOS %}
+                                            <img src="{{ url_for('static', filename='images/parties/' + PARTY_LOGOS[result.party_name]) }}" alt="Λογότυπο {{ result.party_name }}" class="me-2" style="height: 16px; width: 16px; object-fit: contain;">
+                                        {% else %}
+                                            <i class="bi bi-flag-fill me-1"></i>
+                                        {% endif %}
+                                        {{ result.party_name }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center p-5 bg-light rounded">
+                            <i class="bi bi-search-heart fs-1 text-muted"></i>
+                            <h5 class="mt-3">Δεν βρέθηκαν αποτελέσματα</h5>
+                            <p class="text-muted">Δοκιμάστε έναν διαφορετικό ή πιο γενικό όρο αναζήτησης.</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+        // Full lists from backend (for when user clears selection)
+        const allMembers = {{ all_members | tojson }};
+        const allParties = {{ all_parties | tojson }};
+
+        $(document).ready(function() {
+
+            // Initialize Select2 for better UX
+            $('#speaker-filter').select2({
+                theme: "bootstrap-5",
+                placeholder: "Όλοι οι ομιλητές",
+                allowClear: true
+            });
+            $('#party-filter').select2({
+                theme: "bootstrap-5",
+                placeholder: "Όλα τα κόμματα",
+                allowClear: true
+            });
+
+            // Dynamic filtering: when member changes, filter parties
+            $('#speaker-filter').on('change', function() {
+                const member = $(this).val();
+                if (member) {
+                    setDropdownLoading('#party-filter', true);
+                    $.get('/api/parties-for-member', {member: member}, function(data) {
+                        updatePartyDropdown(data.parties, true);
+                        setDropdownLoading('#party-filter', false);
+                    }).fail(function() {
+                        setDropdownLoading('#party-filter', false);
+                    });
+                } else {
+                    updatePartyDropdown(allParties, false);
+                }
+            });
+
+            // Dynamic filtering: when party changes, filter members
+            $('#party-filter').on('change', function() {
+                const party = $(this).val();
+                if (party) {
+                    setDropdownLoading('#speaker-filter', true);
+                    $.get('/api/members-for-party', {party: party}, function(data) {
+                        updateMemberDropdown(data.members, true);
+                        setDropdownLoading('#speaker-filter', false);
+                    }).fail(function() {
+                        setDropdownLoading('#speaker-filter', false);
+                    });
+                } else {
+                    updateMemberDropdown(allMembers, false);
+                }
+            });
+            // Note: Auto-filter on page load is not needed because dropdowns
+            // are already filtered by the backend (display_members, display_parties)
+        });
+
+        function setDropdownLoading(selector, isLoading) {
+            const $dropdown = $(selector);
+            if (isLoading) {
+                $dropdown.prop('disabled', true);
+                $dropdown.next('.select2-container').addClass('loading');
+                // Add loading text
+                const currentText = $dropdown.find('option:first').text();
+                if (!currentText.includes('Φόρτωση')) {
+                    $dropdown.data('original-text', currentText);
+                    $dropdown.find('option:first').text('Φόρτωση...');
+                    $dropdown.trigger('change.select2');
+                }
+            } else {
+                $dropdown.prop('disabled', false);
+                $dropdown.next('.select2-container').removeClass('loading');
+            }
+        }
+
+        function updatePartyDropdown(parties, filtered) {
+            const $party = $('#party-filter');
+            const currentVal = $party.val();
+            $party.empty();
+            $party.append('<option value="">' + (filtered ? 'Κόμματα βουλευτή' : 'Όλα τα κόμματα') + '</option>');
+            parties.forEach(function(p) {
+                $party.append('<option value="' + p + '">' + p + '</option>');
+            });
+            if (parties.includes(currentVal)) {
+                $party.val(currentVal);
+            }
+            $party.trigger('change.select2');
+        }
+
+        function updateMemberDropdown(members, filtered) {
+            const $member = $('#speaker-filter');
+            const currentVal = $member.val();
+            $member.empty();
+            $member.append('<option value="">' + (filtered ? 'Βουλευτές κόμματος' : 'Όλοι οι ομιλητές') + '</option>');
+            members.forEach(function(m) {
+                $member.append('<option value="' + m + '">' + m + '</option>');
+            });
+            if (members.includes(currentVal)) {
+                $member.val(currentVal);
+            }
+            $member.trigger('change.select2');
+        }
+    </script>
+</body>
+</html>

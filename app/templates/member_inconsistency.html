@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ασυνέπεια Β
+
+ουλευτή - {{ data.member_name if data else '' }}</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-light bg-white py-3 border-bottom sticky-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <i class="bi bi-bank me-2" style="font-size: 32px;"></i>
+                <span class="fw-bold">Αρχείο Βουλής</span>
+            </a>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Αρχική</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/analytics">Ανάλυση & Insights</a>
+                    </li>
+                     <li class="nav-item">
+                        <a class="btn btn-primary ms-lg-2" href="/search">Αναζήτηση</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4 my-md-5">
+        {% if error %}
+        <div class="alert alert-warning" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            <strong>Σφάλμα:</strong> {{ error }}
+        </div>
+        <a href="/analytics?tab=inconsistency" class="btn btn-outline-primary">← Επιστροφή στα Insights</a>
+        {% elif data %}
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+
+                <div class="mb-4">
+                    <a href="/analytics?tab=inconsistency" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-left me-2"></i>Επιστροφή στα Insights
+                    </a>
+                </div>
+
+                <div class="text-center mb-4">
+                    <h1 class="h2 fw-bold">
+                        <i class="bi bi-person-circle me-2"></i>{{ data.member_name }}
+                    </h1>
+                    <p class="lead text-muted">Ανάλυση Ασυνέπειας Ομιλιών</p>
+                </div>
+
+                <!-- Stats Cards (SLIDING WINDOW METRICS) -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="card text-center border-danger">
+                            <div class="card-body">
+                                <h5 class="card-title text-danger fw-bold">{{ "%.4f"|format(data.inconsistency_score) }}</h5>
+                                <p class="card-text small text-muted mb-1">Τελική Ασυνέπεια</p>
+                                <small class="text-muted">(Sliding Window - δίκαιο για όλους)</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h5 class="card-title">{{ data.num_speeches }}</h5>
+                                <p class="card-text small text-muted">Ομιλίες</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h5 class="card-title">{{ data.num_clusters }}</h5>
+                                <p class="card-text small text-muted">Clusters</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Component Breakdown (ALL WINDOWED - 100% ΔΙΚΑΙΟ) -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-title"><i class="bi bi-diagram-3 me-2"></i>Window LSI</h6>
+                                <div class="progress mb-2" style="height: 25px;">
+                                    <div class="progress-bar bg-primary" style="width: {{ (data.window_lsi_variance * 100)|int }}%">
+                                        {{ "%.3f"|format(data.window_lsi_variance) }}
+                                    </div>
+                                </div>
+                                <small class="text-muted">Semantic variance ανά 20 ομιλίες (33%)</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-title"><i class="bi bi-window me-2"></i>Window Cluster</h6>
+                                <div class="progress mb-2" style="height: 25px;">
+                                    <div class="progress-bar bg-success" style="width: {{ (data.window_cluster_combined * 100)|int }}%">
+                                        {{ "%.3f"|format(data.window_cluster_combined) }}
+                                    </div>
+                                </div>
+                                <small class="text-muted">Αλλαγές θεμάτων ανά 20 ομιλίες (34%)</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-title"><i class="bi bi-tags me-2"></i>Window Keywords</h6>
+                                <div class="progress mb-2" style="height: 25px;">
+                                    <div class="progress-bar bg-warning" style="width: {{ (data.window_keyword_variability * 100)|int }}%">
+                                        {{ "%.3f"|format(data.window_keyword_variability) }}
+                                    </div>
+                                </div>
+                                <small class="text-muted">Αλλαγές keywords ανά 20 ομιλίες (33%)</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Explanation (ALL WINDOWED VERSION) -->
+                <div class="alert alert-info mb-4">
+                    <h6 class="alert-heading"><i class="bi bi-info-circle me-2"></i>Τι σημαίνει αυτό;</h6>
+                    <p class="mb-2">
+                        Ο/Η <strong>{{ data.member_name }}</strong> έχει ασυνέπεια <strong>{{ "%.4f"|format(data.inconsistency_score) }}</strong>,
+                        που σημαίνει ότι οι {{ data.num_speeches }} ομιλίες του/της:
+                    </p>
+                    <ul class="mb-2">
+                        <li>Καλύπτουν <strong>{{ data.num_clusters }} διαφορετικά θεματικά clusters</strong> συνολικά</li>
+                        <li>Ανά 20 ομιλίες: <strong>{{ "%.1f"|format(data.window_lsi_variance * 100) }}%</strong> semantic variance (LSI)</li>
+                        <li>Ανά 20 ομιλίες: <strong>{{ "%.1f"|format(data.window_diversity * 100) }}%</strong> diversity (unique clusters / window)</li>
+                        <li>Ανά 20 ομιλίες: <strong>{{ "%.1f"|format(data.window_keyword_variability * 100) }}%</strong> αλλαγή keywords</li>
+                    </ul>
+                    <p class="mb-0 small">
+                        <strong>ALL WINDOWED Method:</strong> ΟΛΑ τα components μετρώνται σε παράθυρα 20 ομιλιών, ώστε να είναι <strong>100% δίκαιο</strong> ανεξαρτήτως συνολικού αριθμού ομιλιών.<br>
+                        Π.χ. 20 ομιλίες με 10 θέματα = πολύ ασυνεπής, 5000 ομιλίες με 20 θέματα = πολύ συνεπής.
+                    </p>
+                </div>
+
+                <!-- Window Keyword Variability Section -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>Window Keyword Variability - Πώς αλλάζουν τα θέματα;</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-3">
+                            <strong>Window Keyword Variability: {{ "%.3f"|format(data.window_keyword_variability) }}</strong><br>
+                            Μετρά πόσο διαφέρουν τα keywords <strong>ανά παράθυρο 20 ομιλιών</strong>. Όσο υψηλότερη η τιμή, τόσο περισσότερο αλλάζουν τα θέματα.
+                        </p>
+
+                        <h6 class="mb-3">Timeline Keywords (χρονολογική σειρά):</h6>
+                        <div class="timeline-keywords" style="max-height: 400px; overflow-y: auto;">
+                            {% for item in data.speech_keywords %}
+                            <div class="card mb-2 border-start border-3" style="border-color: {{ ['#007bff', '#28a745', '#dc3545', '#ffc107', '#17a2b8', '#6610f2'][loop.index0 % 6] }} !important;">
+                                <div class="card-body py-2">
+                                    <div class="d-flex justify-content-between align-items-start mb-1">
+                                        <small class="text-muted">{{ item.date }}</small>
+                                        <span class="badge" style="background-color: {{ ['#007bff', '#28a745', '#dc3545', '#ffc107', '#17a2b8', '#6610f2'][item.cluster_id % 6] }}">
+                                            Cluster #{{ item.cluster_id }}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        {% for keyword in item.keywords %}
+                                        <span class="badge bg-secondary me-1">{{ keyword }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Window LSI Variance Section -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0"><i class="bi bi-diagram-3 me-2"></i>Window LSI Variance - Διασπορά Θεμάτων</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-2">
+                            <strong>Window LSI Variance: {{ "%.3f"|format(data.window_lsi_variance) }}</strong><br>
+                            Μετρά πόσο διαφέρουν τα latent semantic topics <strong>ανά παράθυρο 20 ομιλιών</strong> (κανονικοποιημένο 0-1).
+                            Υψηλή τιμή σημαίνει ότι οι ομιλίες καλύπτουν πολύ διαφορετικά θεματικά πεδία.
+                        </p>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar {% if data.window_lsi_variance > 0.7 %}bg-danger{% elif data.window_lsi_variance > 0.4 %}bg-warning{% else %}bg-success{% endif %}"
+                                 style="width: {{ (data.window_lsi_variance * 100)|int }}%">
+                                {{ (data.window_lsi_variance * 100)|int }}%
+                            </div>
+                        </div>
+                        <small class="text-muted mt-2 d-block">Raw Window LSI Variance: {{ "%.6f"|format(data.window_lsi_raw) }}</small>
+                    </div>
+                </div>
+
+                <!-- Clusters -->
+                <h4 class="mb-3"><i class="bi bi-collection me-2"></i>Ομιλίες ανά Θεματικό Cluster</h4>
+                {% for cluster in data.clusters %}
+                <div class="card mb-3 border-start border-5 border-primary">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-1">
+                            <i class="bi bi-folder2 me-2"></i>Cluster #{{ cluster.cluster_id }}
+                        </h5>
+                        <div class="mt-2">
+                            <span class="badge bg-secondary me-2">{{ cluster.speeches|length }} ομιλίες</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <strong><i class="bi bi-tags me-2"></i>Θέματα του Cluster:</strong>
+                            <div class="mt-2">
+                                {% set keywords_list = cluster.top_keywords.split(', ') %}
+                                {% for keyword in keywords_list[:10] %}
+                                <span class="badge bg-primary me-1 mb-1">{{ keyword }}</span>
+                                {% endfor %}
+                                {% if keywords_list|length > 10 %}
+                                <span class="text-muted small">και {{ keywords_list|length - 10 }} ακόμα...</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Button to toggle speeches -->
+                        <button class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#cluster{{ cluster.cluster_id }}" aria-expanded="false">
+                            <i class="bi bi-eye me-1"></i>
+                            <span class="btn-text">Δες τις ομιλίες του cluster</span>
+                        </button>
+
+                        <!-- Collapsible speeches -->
+                        <div class="collapse mt-3" id="cluster{{ cluster.cluster_id }}">
+                            <hr>
+                            <h6 class="mb-3"><i class="bi bi-chat-square-text me-2"></i>Ομιλίες:</h6>
+                            {% for speech in cluster.speeches %}
+                            <div class="card mb-2 bg-light">
+                                <div class="card-body py-2">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div>
+                                            <span class="badge bg-secondary">{{ speech.sitting_date }}</span>
+                                            <span class="text-muted small">• {{ speech.party_name }}</span>
+                                        </div>
+                                    </div>
+                                    {% if speech.keywords %}
+                                    <div class="mb-2">
+                                        <small class="text-muted">Keywords:</small>
+                                        {% for keyword in speech.keywords %}
+                                        <span class="badge bg-info text-dark me-1">{{ keyword }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                    <p class="mb-1 small text-muted">
+                                        {{ speech.speech_text[:300] }}{% if speech.speech_text|length > 300 %}...{% endif %}
+                                    </p>
+                                    <a href="/speech/{{ speech.speech_id }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye me-1"></i>Προβολή Πλήρους Ομιλίας
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <footer class="footer-section py-4 mt-5">
+        <div class="container text-center">
+            <p class="text-muted mb-0">© 2024 Αρχείο Πρακτικών Βουλής - Information Retrieval Project</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Toggle button text for collapsible sections
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('[data-bs-toggle="collapse"]').forEach(function(btn) {
+                const targetId = btn.getAttribute('data-bs-target');
+                const target = document.querySelector(targetId);
+
+                if (target) {
+                    target.addEventListener('shown.bs.collapse', function() {
+                        const icon = btn.querySelector('i');
+                        const textSpan = btn.querySelector('.btn-text');
+                        if (icon) icon.className = 'bi bi-eye-slash me-1';
+                        if (textSpan) textSpan.textContent = 'Κρύψε τις ομιλίες';
+                    });
+
+                    target.addEventListener('hidden.bs.collapse', function() {
+                        const icon = btn.querySelector('i');
+                        const textSpan = btn.querySelector('.btn-text');
+                        if (icon) icon.className = 'bi bi-eye me-1';
+                        if (textSpan) textSpan.textContent = 'Δες τις ομιλίες του cluster';
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
